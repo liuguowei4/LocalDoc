@@ -1,0 +1,46 @@
+# Dependencies, generated browser assets and release archives
+node_modules/
+dist/
+public/ocr/
+public/pdfjs/
+public/third-party.txt
+releases/
+
+# Local test output, recordings and caches
+test-results/
+playwright-report/
+blob-report/
+playwright/.auth/
+coverage/
+.cache/
+.vite/
+.tools/
+*.tsbuildinfo
+*.log
+*.tmp
+*.swp
+
+# Tauri build outputs
+src-tauri/target/
+src-tauri/gen/
+
+# Local settings and credentials
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+.npmrc
+.env*
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+*.cer
+*.crt
+*.priv
+*.local.json
+docs/raw/

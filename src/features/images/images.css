@@ -1,0 +1,21 @@
+.image-tool {
+  container-type: inline-size;
+}
+
+.image-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.image-compare {
+  --checker: color-mix(in srgb, var(--muted-foreground) 8%, transparent);
+  background: conic-gradient(var(--checker) 25%, transparent 25% 50%, var(--checker) 50% 75%, transparent 75%) 0 0 / 20px 20px;
+}
+
+@container (min-width: 50rem) {
+  .image-workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(25rem, 1.04fr);
+    min-height: clamp(24rem, 51vh, 35rem);
+  }
+}

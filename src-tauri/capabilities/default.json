@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "local-window",
+  "description": "Frontend-only document processing without filesystem or native networking plugins.",
+  "windows": ["main"],
+  "permissions": []
+}

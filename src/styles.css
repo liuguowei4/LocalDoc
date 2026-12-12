@@ -1,0 +1,178 @@
+@import "tailwindcss";
+@source "./";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f7f9fc;
+  --card: #fff;
+  --foreground: #141d33;
+  --muted: #f2f5fa;
+  --muted-foreground: #69758b;
+  --subtle: #8792a6;
+  --border: #e3e8f0;
+  --primary: #3464f4;
+  --accent: #ecf2ff;
+  --destructive: #df3948;
+  --zone: #f0f6ff;
+  --zone-border: #a5bff8;
+  --shadow: 0 2px 4px #18295403,0 1px 2px #23355803;
+}
+.dark {
+  --background: #0e131d;
+  --card: #151c29;
+  --foreground: #edf2fc;
+  --muted: #20293a;
+  --muted-foreground: #a1aec3;
+  --subtle: #93a2bc;
+  --border: #2a3446;
+  --primary: #7199ff;
+  --accent: #20345a;
+  --destructive: #e14250;
+  --zone: #192947;
+  --zone-border: #4362a3;
+  --shadow: 0 1px 4px #02061130;
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: #fff;
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--primary);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--primary);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: #fff;
+}
+@layer base {
+  * { border-color: var(--border) }
+  body {
+    margin: 0;
+    color: var(--foreground);
+    background: var(--background);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, select, summary, input[type="range"] {cursor:pointer}
+  :disabled {cursor:default}
+  :focus-visible {outline:3px solid color-mix(in srgb,var(--primary) 45%,transparent);outline-offset:3px}
+  ::selection {background:#4782ff36}
+  svg {flex-shrink:0}
+}
+.app-shell {--rail: clamp(226px,18vw,264px);--bar:68px;--gutter:clamp(36px,5.2vw,94px)}
+.sidebar {position:fixed;inset:0 auto 0 0;z-index:35;width:var(--rail);border-right:1px solid var(--border);background:var(--card);display:flex;flex-direction:column;overflow:auto}
+.brand {height:var(--bar);flex:none;display:flex;align-items:center;gap:11px;padding:0 26px;font-size:23px;letter-spacing:-.95px;font-weight:720;color:var(--foreground)}
+.brand img {filter:drop-shadow(0 3px 4px #2358ff1a)}
+:is(.sidebar,[role=dialog]) nav {margin:33px 16px 0}
+:is(.sidebar,[role=dialog]) nav p {font-size:12px;letter-spacing:.05em;color:var(--subtle);font-weight:500;padding:0 14px 12px}
+:is(.sidebar,[role=dialog]) nav button,.side-settings {width:100%;display:flex;align-items:center;gap:13px;padding:0 15px;min-height:46px;border-radius:10px;color:color-mix(in srgb,var(--foreground) 72%,var(--card));font-size:14.5px;font-weight:500;transition:background .18s,color .18s}
+:is(.sidebar,[role=dialog]) nav button + button {margin-top:6px}
+:is(.sidebar,[role=dialog]) nav svg,.side-settings svg {width:19px;height:19px;stroke-width:1.85}
+:is(.sidebar,[role=dialog]) nav button:hover,.side-settings:hover,.icon-button:hover,.help:hover {background:var(--muted);color:var(--foreground)}
+:is(.sidebar,[role=dialog]) nav [aria-current=page] {color:var(--primary);background:var(--accent);font-weight:600}
+:is(.sidebar,[role=dialog]) nav hr {margin:21px 9px 18px}
+.side-foot {margin-top:auto;padding:40px 16px 14px}
+.stat-card {overflow:hidden;display:block;width:calc(100% - 6px);margin:0 3px 17px;text-align:left;border-radius:14px;border:1px solid color-mix(in srgb,var(--primary) 11%,var(--card));background:linear-gradient(150deg,var(--card),var(--accent));transition:box-shadow .2s}
+.stat-card:hover,.tool-card:hover {box-shadow:0 7px 20px #223f8210}
+.stat-label {display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;padding:16px 15px 0}
+.stat-label svg {color:var(--primary)}
+.stat-numbers {display:grid;grid-template-columns:1fr 1fr;margin:17px 0 3px}
+.stat-numbers div {display:grid;gap:6px;padding-left:17px}
+.stat-numbers div + div {border-left:1px solid var(--border)}
+.stat-numbers strong {font:650 20px/1.1 "Segoe UI",sans-serif;letter-spacing:-.6px}
+.stat-numbers small {font-size:13px;letter-spacing:normal}
+.stat-numbers span,.side-settings span {font-size:12px;color:var(--muted-foreground)}
+.stat-card > svg {height:60px}
+.dark .stat-card > svg {opacity:.55}
+.side-settings span {margin-left:auto;color:var(--subtle)}
+.work-area {margin-left:var(--rail)}
+.is-collapsed .work-area {margin-left:0}
+.is-collapsed .sidebar {display:none}
+.topbar {height:var(--bar);background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 30px;gap:17px;position:sticky;top:0;z-index:30}
+.icon-button,.help {width:34px;height:34px;place-items:center;border-radius:8px;color:color-mix(in srgb,var(--foreground) 68%,var(--card));transition:background .18s,color .18s}
+.icon-button svg,.help svg {width:19px;height:19px;stroke-width:1.85}
+.help {display:flex;width:auto;padding:0 6px;gap:7px;font-size:13px}
+.help svg {width:17px;height:17px}
+.bar-divider {height:18px;width:1px;background:var(--border)}
+.privacy-badge {display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;white-space:nowrap;color:#078459;padding:6px 12px;border-radius:999px;background:#ebfbf3;border:1px solid #ccf3df}
+.privacy-badge:hover {border-color:#88ddba}
+.dark .privacy-badge {background:#10332b;color:#56ddb6;border-color:#185041}
+main {max-width:1280px;padding:clamp(32px,5.3vh,62px) var(--gutter) 50px;margin:0 auto}
+.page-title {display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:28px}
+.page-title h1 {font-size:clamp(26px,2.1vw,33px);font-weight:680;letter-spacing:-.035em;line-height:1.35}
+.page-title p {color:var(--muted-foreground);font-size:14.5px;line-height:1.65;margin-top:8px}
+.try-button {font-size:13.5px;padding:0 15px;height:38px;border-radius:9px;color:color-mix(in srgb,var(--foreground) 80%,var(--card));box-shadow:0 2px 3px #14265205}
+.try-button svg {color:var(--primary)}
+.drop-zone {display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;isolation:isolate;cursor:pointer;border:1.7px dashed var(--zone-border);border-radius:20px;background:radial-gradient(ellipse 60% 77% at 50% 48%,var(--card),transparent),var(--zone);min-height:clamp(360px,46vh,472px);padding:24px 18px 38px;transition:border-color .2s}
+.drop-zone:before {content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(color-mix(in srgb,var(--primary) 14%,transparent) .8px,transparent .95px);background-size:19px 19px;mask-image:radial-gradient(ellipse at center,transparent 22%,black 81%);border-radius:inherit}
+.drop-zone:hover,.drop-zone.is-dragging {border-color:var(--primary)}
+.drop-zone.is-dragging {box-shadow:inset 0 0 0 3px var(--primary)}
+.upload-art {width:min(100%,clamp(264px,36vh,332px));aspect-ratio:326/166;position:relative;margin-bottom:10px;color:#78a6ff;transition:transform .25s ease}
+.drop-zone:hover .upload-art {transform:translateY(-4px)}
+.upload-art .mini-art {position:absolute;inset:0;margin:auto;height:96%}
+.art-redact {color:#ac99ff}
+.art-images {color:#6dd9d0}
+.drop-zone h2 {font-size:clamp(21px,1.64vw,26px);font-weight:650;line-height:1.5;letter-spacing:-.025em}
+.drop-zone p {font-size:14px;margin:8px 0 25px;color:var(--muted-foreground);text-align:center}
+.pick-files {background:linear-gradient(180deg,#4e7aff,#2f5ef0);border:1px solid #3060fb;box-shadow:0 4px 10px #285cea29,inset 0 1px #ffffff29;color:white;min-width:186px;height:47px;font-size:15px;font-weight:550;border-radius:11px;gap:10px}
+.pick-files:hover {filter:brightness(1.06);transform:translateY(-1px)}
+.more-tools {margin-top:clamp(30px,4.3vh,48px)}
+.more-tools h2 {font-size:17px;font-weight:650;margin-bottom:16px;letter-spacing:-.01em}
+.tool-card {display:flex;align-items:center;gap:clamp(14px,1.3vw,24px);padding:clamp(18px,1.6vw,27px);border-radius:16px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow);transition:transform .18s,border-color .18s,box-shadow .18s}
+.tool-card:hover {border-color:var(--zone-border);transform:translateY(-2px)}
+.tool-card .mini-art {width:clamp(58px,5.2vw,86px)}
+.tool-card h3 {font-size:16px;font-weight:600}
+.tool-card p {font-size:13.5px;margin-top:6px;color:var(--muted-foreground);line-height:1.65}
+@media(min-width:1024px) and (max-width:1199px) {
+  .app-shell {--gutter:32px;--rail:218px}
+  .tool-card {padding:16px 14px;gap:11px}
+  .tool-card p {font-size:12px}
+}
+@media(max-width:1023px) {
+  .sidebar {display:none}
+  .work-area {margin-left:0}
+  .app-shell {--gutter:4vw}
+  .topbar {padding:0 3vw;gap:12px}
+}
+@media(max-width:767px) {
+  .app-shell {--bar:58px;--gutter:18px}
+  .topbar {gap:5px;padding:0 10px}
+  .help {padding:0 4px}
+  .privacy-badge {font-size:clamp(10px,2.7vw,12px);padding:5px 8px;gap:4px}
+  .privacy-badge svg {width:15px}
+  .icon-button {width:30px}
+  main {padding-top:28px}
+  .page-title {display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center;margin-bottom:22px}
+  .page-title > div {display:contents}
+  .page-title h1 {grid-row:1;font-size:23px}
+  .page-title button {grid-row:1;font-size:12px;gap:6px;height:33px;padding:0 10px}
+  .page-title p {grid-column:1/-1;grid-row:2;margin:0;font-size:13px}
+  .drop-zone {min-height:330px;padding:22px 16px 30px}
+  .upload-art {width:230px}
+  .drop-zone p {font-size:13px}
+  .drop-zone h2 {font-size:20px}
+  .pick-files {height:44px;min-width:172px;font-size:14px}
+  .more-tools {margin-top:25px}
+  .more-tools h2 {font-size:16px;margin-bottom:12px}
+  .tool-card {padding:14px;gap:10px}
+  .tool-card h3 {font-size:15px}
+  .tool-card p {font-size:12px}
+  .tool-card .mini-art {width:52px}
+  .tool-card > svg:last-of-type {width:17px}
+}
+@media(max-width:365px) {
+  .help {display:none}
+  .app-shell {--gutter:12px}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {transition-duration:0s!important;animation-duration:0s!important}
+}
