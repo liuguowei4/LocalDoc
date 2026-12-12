@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { ChevronLeft, ChevronRight, Hand, LoaderCircle, Minus, Plus, Scan, Undo2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { labels, type Mask, type Rect } from './detection'
+import { useI18n } from '@/lib/i18n'
+import { categoryLabels, type Mask, type Rect } from './detection'
 import { paint, type Style } from './masks'
 import type { Source } from './source'
 
@@ -24,6 +25,9 @@ function region(start: Position, end: Position): Rect {
 }
 
 function Editor({ original, masks, style, draw, locked, add, remove }: EditorProps & { original: HTMLCanvasElement }) {
+  const { t } = useI18n()
+  const labels = categoryLabels(t)
+  const removeLabel = (mask: Mask) => t('移除' + labels[mask.kind] + '遮罩', 'Remove mask · ' + labels[mask.kind])
   const { width, height } = original
   const ref = useRef<HTMLCanvasElement>(null)
   const origin = useRef<(Position & { id: number }) | null>(null)
@@ -55,7 +59,7 @@ function Editor({ original, masks, style, draw, locked, add, remove }: EditorPro
     <div className="relative w-full overflow-hidden bg-white shadow-md select-none">
       <canvas
         ref={ref}
-        aria-label="脱敏预览，可拖动框选"
+        aria-label={t('脱敏预览，可拖动框选', 'Redaction preview. Drag to draw a mask.')}
         width={width}
         height={height}
         className={'block w-full ' + (draw && !locked ? 'touch-none cursor-crosshair' : '')}
@@ -82,8 +86,8 @@ function Editor({ original, masks, style, draw, locked, add, remove }: EditorPro
           type="button"
           style={css(mask)}
           className="group absolute grid place-items-center text-white hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-primary"
-          title={'移除' + labels[mask.kind] + '遮罩'}
-          aria-label={'移除' + labels[mask.kind] + '遮罩 ' + (index + 1)}
+          title={removeLabel(mask)}
+          aria-label={removeLabel(mask) + ' ' + (index + 1)}
           disabled={locked}
           onClick={() => remove(mask)}
         >
@@ -104,6 +108,7 @@ type Props = Omit<EditorProps, 'draw'> & {
 }
 
 export function Preview({ source, index, navigate, undo, canUndo, ...editor }: Props) {
+  const { t } = useI18n()
   const [preview, setPreview] = useState<{index: number; canvas: HTMLCanvasElement}>()
   const [failed, setFailed] = useState(false)
   const [zoom, setZoom] = useState(100)
@@ -126,19 +131,19 @@ export function Preview({ source, index, navigate, undo, canUndo, ...editor }: P
       <div className="flex flex-wrap items-center justify-between gap-1 border-b border-border p-2.5">
         <div className="flex items-center gap-1">
           <Button size="sm" variant={draw ? 'secondary' : 'ghost'} className={draw ? 'bg-accent text-primary' : ''} onClick={() => setDraw(true)} aria-pressed={draw}>
-            <Scan /> 手动框选
+            <Scan /> {t('手动框选', 'Draw mask')}
           </Button>
-          <Button size="icon-sm" variant={draw ? 'ghost' : 'secondary'} title="平移预览" aria-label="平移预览" aria-pressed={!draw} onClick={() => setDraw(false)}>
+          <Button size="icon-sm" variant={draw ? 'ghost' : 'secondary'} title={t('平移预览', 'Pan preview')} aria-label={t('平移预览', 'Pan preview')} aria-pressed={!draw} onClick={() => setDraw(false)}>
             <Hand/>
           </Button>
-          <Button size="icon-sm" variant="ghost" title="撤销上一次编辑" aria-label="撤销上一次编辑" onClick={undo} disabled={!canUndo || editor.locked}>
+          <Button size="icon-sm" variant="ghost" title={t('撤销上一次编辑', 'Undo last edit')} aria-label={t('撤销上一次编辑', 'Undo last edit')} onClick={undo} disabled={!canUndo || editor.locked}>
             <Undo2/>
           </Button>
         </div>
         <div className="flex items-center">
-          <Button size="icon-sm" variant="ghost" aria-label="缩小预览" onClick={() => setZoom(zoom - 25)} disabled={zoom <= 50}><Minus/></Button>
-          <Button size="xs" variant="ghost" className="w-14 tabular-nums" title="适应宽度" onClick={() => setZoom(100)}>{zoom}%</Button>
-          <Button size="icon-sm" variant="ghost" aria-label="放大预览" onClick={() => setZoom(zoom + 25)} disabled={zoom >= 300}><Plus/></Button>
+          <Button size="icon-sm" variant="ghost" aria-label={t('缩小预览', 'Zoom out')} onClick={() => setZoom(zoom - 25)} disabled={zoom <= 50}><Minus/></Button>
+          <Button size="xs" variant="ghost" className="w-14 tabular-nums" title={t('适应宽度', 'Fit to width')} onClick={() => setZoom(100)}>{zoom}%</Button>
+          <Button size="icon-sm" variant="ghost" aria-label={t('放大预览', 'Zoom in')} onClick={() => setZoom(zoom + 25)} disabled={zoom >= 300}><Plus/></Button>
         </div>
       </div>
       <div ref={viewport} className={'h-[52vh] min-h-72 flex-auto overflow-auto bg-muted/75 p-3 sm:p-5 ' + (draw ? '' : 'cursor-grab active:cursor-grabbing')}
@@ -156,18 +161,19 @@ export function Preview({ source, index, navigate, undo, canUndo, ...editor }: P
         onLostPointerCapture={() => { pan.current = null }}
       >
         <div className="mx-auto flex min-h-full items-center justify-center" style={{ width: zoom + '%' }}>
-          {failed ? <p role="alert" className="text-sm text-destructive">页面渲染失败，请检查文件</p>
+          {failed ? <p role="alert" className="text-sm text-destructive">{t('页面渲染失败，请检查文件', 'Could not display this page. Check the file and try again.')}</p>
             : preview?.index === index
               ? <Editor key={index} {...editor} locked={editor.locked || !draw} draw={draw} original={preview.canvas}/>
-              : <LoaderCircle className="size-6 animate-spin text-primary" aria-label="页面加载中"/>}
+              : <LoaderCircle className="size-6 animate-spin text-primary" aria-label={t('页面加载中', 'Loading page')}/>}
         </div>
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
-        <span>{draw ? '拖动补框，点击遮罩移除' : '可滑动预览，切换至框选模式编辑'}</span>
+        <span>{draw ? t('拖动补框，点击遮罩移除', 'Drag to add a mask. Click a mask to remove it.')
+          : t('可滑动预览，切换至框选模式编辑', 'Drag to pan. Choose Draw mask to edit.')}</span>
         <div className="flex shrink-0 items-center gap-1 tabular-nums">
-          <Button size="icon-sm" variant="ghost" disabled={!index || editor.locked} aria-label="上一页" onClick={() => navigate(index - 1)}><ChevronLeft/></Button>
+          <Button size="icon-sm" variant="ghost" disabled={!index || editor.locked} aria-label={t('上一页', 'Previous page')} onClick={() => navigate(index - 1)}><ChevronLeft/></Button>
           {index + 1} / {source.count}
-          <Button size="icon-sm" variant="ghost" disabled={index + 1 >= source.count || editor.locked} aria-label="下一页" onClick={() => navigate(index + 1)}><ChevronRight/></Button>
+          <Button size="icon-sm" variant="ghost" disabled={index + 1 >= source.count || editor.locked} aria-label={t('下一页', 'Next page')} onClick={() => navigate(index + 1)}><ChevronRight/></Button>
         </div>
       </div>
     </div>

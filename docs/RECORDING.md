@@ -20,6 +20,6 @@ npm run demo
 
 ## English
 
-Open [Redaction](http://127.0.0.1:3000/#redact) in a clean browser window and click **试用示例**. Use only fictional data. Show the detected boxes, switch styles, draw a box and export. Hide notifications and personal file names.
+Open the portable HTML or [Smart Redaction](http://127.0.0.1:3000/#redact) in a clean browser window. Switch to **English** in the top right, then click **Try sample**. Use only fictional data. Show the detected boxes, switch styles, draw a box and export. Hide notifications and personal file names. The English screenshot in `docs/demo-en.png` uses the sample agreement at 75% preview zoom.
 
 Replace `docs/demo.gif`, or save `docs/demo.png` and update the [README](../README.md) image path. Preview the result before committing. Keep raw captures under `docs/raw/`, excluded from Git and the source ZIP. The commands above regenerate the GIF from six test screenshots and **overwrite any custom GIF**.

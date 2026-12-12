@@ -1,0 +1,79 @@
+import { chromium } from '@playwright/test'
+import { unzipSync } from 'fflate'
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, rmdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { resolve, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+
+const file = resolve(process.argv[2] ?? 'releases/LocalDoc-Portable.zip')
+const temp = mkdtempSync(join(tmpdir(), 'LocalDoc 离线 '))
+const entry = join(temp, 'LocalDoc.html')
+const errors = []
+let browser
+try {
+  // Use a fresh browser profile. The single HTML file must work by itself.
+  const data = readFileSync(file)
+  writeFileSync(entry, file.endsWith('.html') ? data : unzipSync(data)['LocalDoc.html'])
+  browser = await chromium.launch({ channel: process.env.LOCALDOC_BROWSER || (process.platform === 'win32' ? 'chrome' : undefined) })
+  const ctx = await browser.newContext({ locale: 'en-US', offline: true })
+  const page = await ctx.newPage()
+  page.setDefaultTimeout(16000)
+  ctx.on('request', r => { if (/^https?:/.test(r.url())) errors.push(r.url()) })
+  page.on('pageerror', err => errors.push(err.message))
+  page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text().slice(0, 350)) })
+  const button = name => page.getByRole('button', {name,exact:true})
+  const nav = name => page.getByRole('navigation').getByText(name,{exact:true}).click()
+  const sample = () => button('Try sample').click()
+  async function download(label) {
+    const ready = page.waitForEvent('download')
+    await button(label).click()
+    const file = await ready
+    return readFileSync(await file.path())
+  }
+  await page.goto(pathToFileURL(entry).href)
+  await sample()
+  await page.waitForFunction(() => [...document.querySelectorAll('article img')].filter(el => el.naturalWidth).length === 6)
+  await button('Split by range').click()
+  await page.getByRole('textbox', {name:'Page ranges'}).fill('1-3,4+6')
+  const pdfs = Object.values(unzipSync(await download('Export ZIP (2)')))
+  assert.equal(pdfs.length,2)
+  assert.ok(pdfs.every(bytes => Buffer.from(bytes).toString('ascii',0,5) === '%PDF-'))
+  console.log('PDF thumbnails and ZIP passed')
+  await nav('Image Compressor')
+  await sample()
+  await page.getByText('Processed 3 / 3').waitFor()
+  assert.equal(Object.keys(unzipSync(await download('Download ZIP'))).length,3)
+  console.log('Image compression and ZIP passed')
+  await nav('Smart Redaction')
+  await sample()
+  await page.getByText('5 marked', {exact:true}).waitFor()
+  assert.equal((await download('Export redacted PDF')).toString('ascii',0,5),'%PDF-')
+  console.log('Redacted PDF passed')
+  const bytes = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width=1100;canvas.height=160
+    const c=canvas.getContext('2d')
+    c.fillStyle='white';c.fillRect(0,0,1100,160)
+    c.font='60px Arial';c.fillStyle='black';c.fillText('13800138000',50,105)
+    return canvas.toDataURL().split(',')[1]
+  })
+  await page.locator('input[type=file]').setInputFiles({name:'scan.png',mimeType:'image/png',buffer:Buffer.from(bytes,'base64')})
+  await page.getByText('1 marked',{exact:true}).waitFor({timeout:45000})
+  console.log('OCR with bundled language data passed')
+  await nav('History')
+  await page.getByText('Project plan.pdf',{exact:false}).first().waitFor()
+  await page.locator('.language-switch').click()
+  await page.reload()
+  await page.getByRole('heading',{name:'历史记录'}).waitFor()
+  assert.deepEqual(errors,[])
+  console.log('History and language preference passed. No network requests.')
+} catch (e) {
+  const page = browser?.contexts()[0]?.pages()[0]
+  console.error(errors.slice(0,10), (await page?.locator('body').innerText().catch(()=>''))?.slice(0,1200))
+  throw e
+} finally {
+  await browser?.close()
+  rmSync(entry, {force:true})
+  rmdirSync(temp)
+}

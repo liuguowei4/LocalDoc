@@ -32,6 +32,17 @@ describe('IndexedDB metadata only',()=>{
     await removeTask()
     expect(await readTasks()).toEqual([])
   })
+  it('honors a session opt-out if saving the preference fails',async()=>{
+    const write = vi.spyOn(localStorage,'setItem').mockImplementationOnce(()=>{throw new Error('blocked')})
+    try {
+      setPreference('history','off')
+      await recordTask(example)
+      expect(await readTasks()).toHaveLength(0)
+    } finally {
+      write.mockRestore()
+      setPreference('history','on')
+    }
+  })
   it('formats actual saved bytes',()=>{
     expect(formatBytes(0)).toBe('0 B')
     expect(formatBytes(48.5*1024*1024)).toBe('48.5 MB')

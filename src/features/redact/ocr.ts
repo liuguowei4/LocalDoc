@@ -1,6 +1,6 @@
 import Tesseract, { type Block } from 'tesseract.js'
 import { scanRuns, type Run, type Mask } from './detection'
-import { localAsset, makeCanvas, type Source } from './source'
+import { localAsset, makeCanvas, type ScanStage, type Source } from './source'
 
 function wordRuns(blocks: Block[], sx: number, sy: number) {
   const runs: Run[] = []
@@ -43,12 +43,12 @@ function prepare(input: HTMLCanvasElement) {
 export async function recognizePages(
   source: Source, queue: number[], signal: AbortSignal,
   report: (page: number, masks: Mask[]) => void,
-  progress: (status: string, percent: number) => void,
+  progress: (stage: ScanStage, percent: number) => void,
 ) {
   let current = 0
-  progress('正在加载中英文识别引擎', 20)
+  progress({ kind: 'load' }, 20)
   const update = (fraction: number) => progress(
-    '本地 OCR · 第 ' + (queue[current] + 1) + ' 页',
+    { kind: 'ocr', page: queue[current] + 1 },
     25 + 75 * (current + fraction) / queue.length,
   )
   // Tesseract can report language-loading errors only via errorHandler.

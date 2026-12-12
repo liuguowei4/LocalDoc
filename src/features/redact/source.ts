@@ -1,5 +1,6 @@
 import type { PDFPageProxy } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { t } from '@/lib/i18n'
 import { scanRuns, type Run } from './detection'
 
 export type Page = {
@@ -14,7 +15,14 @@ export type Source = {
   inspect: (index: number) => Promise<{ runs: Run[]; needsOcr: boolean }>
 }
 
+declare global {
+  interface Window { localDocAsset?: (path: string) => string }
+}
+
 export function localAsset(path: string) {
+  if (import.meta.env.MODE === 'portable' && path === '/ocr/worker.min.js' && window.localDocAsset) {
+    return window.localDocAsset(path)
+  }
   return new URL(path, window.location.href).href
 }
 
@@ -22,7 +30,7 @@ export function makeCanvas(width: number, height: number) {
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.ceil(width))
   canvas.height = Math.max(1, Math.ceil(height))
-  if (!canvas.getContext('2d')) throw new Error('浏览器无法创建画布，请减小页面尺寸后重试')
+  if (!canvas.getContext('2d')) throw new Error(t('浏览器无法创建画布，请减小页面尺寸后重试', 'The browser could not create a canvas. Try a smaller page.'))
   return canvas
 }
 
@@ -41,14 +49,24 @@ async function openPdf(file: File, signal: AbortSignal): Promise<Source> {
   const [pdfjs, data] = await Promise.all([import('pdfjs-dist'), file.arrayBuffer()])
   signal.throwIfAborted()
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
+  const port = import.meta.env.MODE === 'portable' ? new Worker(workerUrl) : undefined
+  const worker = port && pdfjs.PDFWorker.create({ port })
   const loader = pdfjs.getDocument({
     data,
+    worker,
     cMapUrl: localAsset('/pdfjs/cmaps/'),
     cMapPacked: true,
+    useWorkerFetch: true,
+    useSystemFonts: import.meta.env.MODE !== 'portable',
     standardFontDataUrl: localAsset('/pdfjs/standard_fonts/'),
     wasmUrl: localAsset('/pdfjs/wasm/'),
   })
-  signal.addEventListener('abort', () => { void loader.destroy().catch(() => {}) }, { once: true })
+  signal.addEventListener('abort', () => {
+    void loader.destroy().catch(() => {}).finally(() => {
+      worker?.destroy()
+      port?.terminate()
+    })
+  }, { once: true })
   const doc = await loader.promise
   const ruler = makeCanvas(1, 1).getContext('2d')!
   const pixelOps = new Set<number>([
@@ -137,18 +155,23 @@ export async function openSource(file: File, signal: AbortSignal): Promise<Sourc
   }
 }
 
+export type ScanStage =
+  | { kind: 'prepare' | 'load' }
+  | { kind: 'text'; page: number; total: number }
+  | { kind: 'ocr'; page: number }
+
 export async function scanSource(
   source: Source,
   signal: AbortSignal,
   report: (page: number, masks: ReturnType<typeof scanRuns>) => void,
-  progress: (status: string, percent: number) => void,
+  progress: (stage: ScanStage, percent: number) => void,
   forceOcr: boolean,
 ) {
   const { count } = source
   const queue: number[] = []
   for (let i = 0; i < count; i++) {
     signal.throwIfAborted()
-    progress('提取文本 ' + (i + 1) + ' / ' + count, 20 * i / count)
+    progress({ kind: 'text', page: i + 1, total: count }, 20 * i / count)
     const { runs, needsOcr } = await source.inspect(i)
     signal.throwIfAborted()
     report(i, scanRuns(runs))

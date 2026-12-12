@@ -14,6 +14,7 @@ scope.onmessage = async ({ data }: MessageEvent<Request>) => {
     if (error instanceof TypeError || error instanceof ReferenceError || error instanceof DOMException) {
       return send({ kind: 'fallback' })
     }
-    send({ kind: 'error', message: error instanceof Error ? error.message : 'PDF 处理失败' })
+    // The UI translates failures when displayed, including after a locale change.
+    send({ kind: 'error', message: error instanceof Error ? error.message : 'PDF_PROCESSING_FAILED' })
   }
 }

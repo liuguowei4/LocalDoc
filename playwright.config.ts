@@ -10,6 +10,7 @@ export default defineConfig({
   workers: 2,
   use: {
     baseURL,
+    locale: 'zh-CN',
     channel: process.env.LOCALDOC_BROWSER || (process.platform==='win32'?'chrome':undefined),
     viewport: {width:1440,height:900},
     screenshot:'only-on-failure',

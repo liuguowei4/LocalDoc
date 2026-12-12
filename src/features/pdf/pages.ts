@@ -1,3 +1,5 @@
+import { t } from '@/lib/i18n'
+
 export interface PageRef {
   id: string
   /** Index in the incoming file list. */
@@ -26,20 +28,26 @@ export function newPages(source: number, count: number): PageRef[] {
 
 /** Commas separate output files. A plus combines multiple selections in one file. */
 export function planExport(pages: PageRef[], mode: ExportMode, input: string): ExportPlan {
-  if (!pages.length) return { groups: [], error: '请至少保留一页' }
+  if (!pages.length) return { groups: [], error: t('请至少保留一页', 'Keep at least one page.') }
   if (mode === 'merge') return { groups: [pages] }
   if (mode === 'single') return { groups: pages.map((page) => [page]) }
-  if (!input.trim()) return { groups: [], error: '请填写要导出的页码范围' }
+  if (!input.trim()) return { groups: [], error: t('请填写要导出的页码范围', 'Enter the page ranges to export.') }
   const groups: PageRef[][] = []
   for (const field of input.normalize('NFKC').split(/[,、;\n]/)) {
     const selected: PageRef[] = []
     for (const part of field.split('+')) {
       const match = /^\s*(\d+)\s*(?:[-–—~至]\s*(\d+))?\s*$/u.exec(part)
-      if (!match) return { groups: [], error: '请用逗号分隔文件，例如 1-3, 4-6' }
+      if (!match) return { groups: [], error: t('请用逗号分隔文件，例如 1-3, 4-6', 'Separate files with commas, e.g. 1-3, 4-6.') }
       const start = Number(match[1])
       const end = Number(match[2] ?? match[1])
       if (start < 1 || end > pages.length || start > end) {
-        return { groups: [], error: `请按从小到大的顺序填写 1 至 ${pages.length} 以内的页码` }
+        return {
+          groups: [],
+          error: t(
+            `请按从小到大的顺序填写 1 至 ${pages.length} 以内的页码`,
+            `Use pages 1 to ${pages.length}. Each range must be in ascending order.`,
+          ),
+        }
       }
       for (let i = start - 1; i < end; i++) selected.push(pages[i])
     }

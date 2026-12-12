@@ -2,9 +2,10 @@ import { zipSync, strToU8 } from 'fflate'
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { createHash } from 'node:crypto'
+import { buildPortable } from './portable.mjs'
 
 const {version} = JSON.parse(readFileSync('package.json','utf8'))
-const portable = {
+const web = {
   'Start-LocalDoc.cmd': strToU8('@echo off\r\ncd /d "%~dp0"\r\nnode scripts/serve.mjs --open\r\nif errorlevel 1 pause\r\n'),
   'Start-LocalDoc.command': [strToU8('#!/bin/sh\ncd "$(dirname "$0")" || exit 1\nexec node scripts/serve.mjs --open\n'), {os:3,attrs:0o100755<<16}],
   'START.txt': strToU8('LocalDoc '+version+'\n\n需要 Node.js 22.13+。解压后在 Windows 双击 Start-LocalDoc.cmd，或在终端运行 node scripts/serve.mjs 。\n无需安装依赖。访问 http://127.0.0.1:3000 。按 Ctrl+C 结束。\n\nRequires Node.js 22.13+. Extract, run node scripts/serve.mjs and open http://127.0.0.1:3000 . No npm installation needed. Ctrl+C stops the server.\n'),
@@ -21,19 +22,48 @@ function collect(target, paths) {
     } else target[path]=readFileSync(path)
   }
 }
-collect(portable,['dist/','scripts/serve.mjs','LICENSE'])
+collect(web,['dist/','scripts/serve.mjs','LICENSE'])
+
+const portable = {
+  'LocalDoc.html': strToU8(await buildPortable()),
+  'START.txt': strToU8(`LocalDoc ${version}
+
+1. 解压整个 ZIP，双击 LocalDoc.html。
+2. 推荐用近期版本的桌面 Chrome 或 Edge 打开。点「试用示例」即可体验。
+3. 右上角可切换中英文。关闭或刷新前请先导出，分享脱敏文件前请逐页复核。
+
+无需安装、启动服务或连接网络。若系统默认用编辑器打开，请右键选择浏览器。
+历史记录可能包含文件名。在共享设备上，可在设置中关闭记录并在历史页清空。
+
+1. Extract the ZIP and double-click LocalDoc.html.
+2. Use a recent desktop Chrome or Edge browser. Choose Try sample to explore.
+3. Switch languages at the top right. Export before closing or refreshing.
+   Check every page of redacted documents before sharing.
+
+No setup, server or internet connection is required. If a text editor opens,
+right-click the file and choose your browser. History includes file names.
+On shared devices, disable it in Settings and clear old entries in History.
+`),
+  'LICENSE': readFileSync('LICENSE'),
+  'licenses/third-party.txt': readFileSync('dist/third-party.txt'),
+}
+for (const [name, data] of Object.entries(web)) {
+  if (name.startsWith('dist/pdfjs/') && /\/LICENSE/.test(name)) portable['licenses/'+name.slice(5)] = data
+}
 // Keep private recordings and outtakes out of the public source archive.
 const demoFiles = readdirSync('docs').filter(name => /^demo\.(gif|png)$/.test(name)).map(name => 'docs/'+name)
 collect(source,['src/','tests/','docs/RECORDING.md',...demoFiles,'scripts/','public/favicon.svg','src-tauri/capabilities/','src-tauri/icons/','src-tauri/src/',
   'src-tauri/Cargo.toml','src-tauri/build.rs','src-tauri/tauri.conf.json','.dockerignore','.gitignore','.gitattributes','index.html','Dockerfile','nginx.conf',
-  'package.json','package-lock.json','vite.config.ts','tsconfig.json','playwright.config.ts','components.json','README.md','LICENSE'])
+  'package.json','package-lock.json','vite.config.ts','tsconfig.json','playwright.config.ts','components.json','README.md','LICENSE',
+  'docs/demo-en.png','docs/RELEASE.md','.github/workflows/release.yml'])
 mkdirSync('releases',{recursive:true})
 const sums=[]
-for (const [label, files] of Object.entries({web:portable,source})){
-  const name='LocalDoc-'+version+'-'+label+'.zip'
-  const archive=zipSync(files,{level:7})
+for (const [label, files] of Object.entries({portable,web,source})){
+  const name=label==='portable'?'LocalDoc-Portable.zip':'LocalDoc-'+version+'-'+label+'.zip'
+  const archive=zipSync(files,{level:7,mtime:new Date(2000,0,1)})
   writeFileSync('releases/'+name,archive)
   sums.push(createHash('sha256').update(archive).digest('hex')+'  '+name)
   console.log(name,archive.byteLength+' bytes')
 }
+writeFileSync('releases/LocalDoc-Portable.zip.sha256',sums[0]+'\n')
 writeFileSync('releases/SHA256SUMS.txt',sums.join('\n')+'\n')

@@ -18,7 +18,7 @@ const workerDocument = offThread ? {
 function jpeg(canvas: OffscreenCanvas | HTMLCanvasElement, quality: number): Promise<Blob> {
   if ('convertToBlob' in canvas) return canvas.convertToBlob({ type: 'image/jpeg', quality })
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('页面编码失败')), 'image/jpeg', quality)
+    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('PDF_PAGE_ENCODING_FAILED')), 'image/jpeg', quality)
   })
 }
 
@@ -39,8 +39,9 @@ export class PdfRuntime {
       this.documents.delete(first)
       await doc.destroy()
     }
-    if (!this.decoder && offThread) {
-      this.port = new Worker(request.workerUrl, { type: 'module' })
+    const portable = import.meta.env.MODE === 'portable'
+    if (!this.decoder && (offThread || portable)) {
+      this.port = new Worker(request.workerUrl, { type: portable ? 'classic' : 'module' })
       this.decoder = PDFWorker.create({ port: this.port })
     } else if (!this.decoder) {
       // The main-thread PDF.js loader can also handle WebViews without nested workers.
@@ -53,6 +54,7 @@ export class PdfRuntime {
       worker: this.decoder,
       ownerDocument: workerDocument,
       useWorkerFetch: true,
+      useSystemFonts: !portable,
       cMapUrl: assets + 'cmaps/',
       standardFontDataUrl: assets + 'standard_fonts/',
       wasmUrl: assets + 'wasm/',
@@ -60,7 +62,7 @@ export class PdfRuntime {
     })
     try {
       const pdf = await task.promise
-      if (!pdf.numPages) throw new Error('没有可用页面')
+      if (!pdf.numPages) throw new Error('PDF_NO_PAGES')
       this.documents.set(source, pdf)
       return pdf
     } catch (error) {

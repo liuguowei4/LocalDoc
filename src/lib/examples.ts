@@ -1,6 +1,8 @@
+import { t } from './i18n'
 import type { Tool } from './history'
 
 async function picture(i: number) {
+  const filename = t(['晴空','晚霞','晨雾'][i],['Clear sky','Sunset','Morning mist'][i])+'.png'
   const c = document.createElement('canvas')
   c.width=1440
   c.height=960
@@ -33,13 +35,13 @@ async function picture(i: number) {
   }
   ctx.putImageData(image,0,0)
   const blob = await new Promise<Blob>((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject()))
-  return new File([blob],['晴空','晚霞','晨雾'][i]+'.png',{type:'image/png'})
+  return new File([blob],filename,{type:'image/png'})
 }
 
 export async function makeExample(tool:Tool) {
   if(tool==='images') return Promise.all([0,1,2].map(picture))
   const {PDFDocument, StandardFonts, rgb} = await import('pdf-lib')
-  const docs = tool==='pdf' ? ['项目计划.pdf','设计提案.pdf'] : ['服务合同样例.pdf']
+  const docs = tool==='pdf' ? [t('项目计划.pdf','Project plan.pdf'),t('设计提案.pdf','Design proposal.pdf')] : [t('服务合同样例.pdf','Sample agreement.pdf')]
   return Promise.all(docs.map(async(name,i)=>{
     const pdf = await PDFDocument.create()
     const bold = await pdf.embedFont(StandardFonts.HelveticaBold)

@@ -1,0 +1,44 @@
+name: Portable release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Check stable version tag
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run release
+      - name: Verify the ZIP in a fresh offline browser
+        env:
+          LOCALDOC_BROWSER: chrome
+        run: |
+          (cd releases && sha256sum -c LocalDoc-Portable.zip.sha256)
+          npm run test:portable
+      - name: Publish only the tested portable ZIP and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
+            --title "LocalDoc $GITHUB_REF_NAME · 离线便携版 / Portable edition" \
+            --notes-file docs/RELEASE.md \
+            releases/LocalDoc-Portable.zip releases/LocalDoc-Portable.zip.sha256

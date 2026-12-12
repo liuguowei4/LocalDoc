@@ -1,6 +1,7 @@
 import { openDB, type DBSchema } from 'idb'
 import { toast } from 'sonner'
 import { useEffect, useState } from 'react'
+import { t } from './i18n'
 
 export type Tool = 'pdf' | 'redact' | 'images'
 export type Task = { tool: Tool; names: string[]; inputBytes: number; outputBytes: number }
@@ -8,18 +9,31 @@ export type Entry = Task & { id: number; created: number }
 interface HistoryDB extends DBSchema {
   tasks: { key: number; value: Omit<Entry,'id'> & { id?: number } }
 }
-export const titles = {pdf: 'PDF 合并与拆分', redact: '智能打码脱敏', images: '图片压缩与转换', history: '历史记录'}
+export const titles = {
+  get pdf() { return t('PDF 合并与拆分', 'PDF Merge & Split') },
+  get redact() { return t('智能打码脱敏', 'Smart Redaction') },
+  get images() { return t('图片压缩与转换', 'Image Compressor') },
+  get history() { return t('历史记录', 'History') },
+}
 const db = () => openDB<HistoryDB>('localdoc', 1, {
   upgrade(database) {
     database.createObjectStore('tasks', { autoIncrement: true, keyPath: 'id' })
   },
 })
+// Keep the in-session choice even when a browser blocks file: storage writes.
+const sessionPreferences = new Map<string, string>()
 export function getPreference(key: string, fallback: string) {
+  if (sessionPreferences.has(key)) return sessionPreferences.get(key)!
   try { return localStorage.getItem('localdoc.'+key) ?? fallback } catch { return fallback }
 }
 export function setPreference(key: string, value: string) {
-  try { localStorage.setItem('localdoc.'+key, value) }
-  catch { toast.error('浏览器不允许保存偏好设置') }
+  try {
+    localStorage.setItem('localdoc.'+key, value)
+    sessionPreferences.delete(key)
+  } catch {
+    sessionPreferences.set(key, value)
+    if (key !== 'revision') toast.warning(t('设置仅在本次会话中生效', 'This setting applies to the current session only.'))
+  }
 }
 function changed() {
   window.dispatchEvent(new Event('localdoc:change'))
@@ -32,7 +46,7 @@ export async function recordTask(task: Task) {
     await database.add('tasks', { tool: task.tool, names: [...task.names], inputBytes: task.inputBytes, outputBytes: task.outputBytes, created: Date.now() })
     database.close()
     changed()
-  } catch { toast.warning('浏览器未能保存历史记录，导出不受影响') }
+  } catch { toast.warning(t('浏览器未能保存历史记录，导出不受影响', 'Your file was exported, but the browser could not save this history entry.')) }
 }
 export async function removeTask(id?: number) {
   try {
@@ -41,8 +55,8 @@ export async function removeTask(id?: number) {
     else await database.delete('tasks', id)
     database.close()
     changed()
-    toast.success(id === undefined ? '已清空本地历史' : '记录已删除')
-  } catch { toast.error('无法删除记录，请检查浏览器存储权限') }
+    toast.success(id === undefined ? t('已清空本地历史', 'Local history cleared') : t('记录已删除', 'Entry deleted'))
+  } catch { toast.error(t('无法删除记录，请检查浏览器存储权限', 'Could not delete history. Check your browser’s storage permissions.')) }
 }
 
 export async function readTasks() {

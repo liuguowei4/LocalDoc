@@ -1,4 +1,6 @@
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import RenderWorker from '../../workers/pdf.worker?worker'
+import { t } from '@/lib/i18n'
 import type { PdfRuntime } from './runtime'
 import type { ReportProgress } from './export'
 import type { PageRef } from './pages'
@@ -29,10 +31,12 @@ interface Task {
   reject: (reason: unknown) => void
 }
 
+const canceled = () => new DOMException(t('已取消', 'Canceled'), 'AbortError')
+
 function createWorker() {
   if (typeof OffscreenCanvas === 'undefined' || !OffscreenCanvas.prototype.convertToBlob) return
   try {
-    return new Worker(new URL('../../workers/pdf.worker.ts', import.meta.url), { type: 'module' })
+    return new RenderWorker()
   } catch {
     // WebViews without module worker support still have PDF.js's own decoder.
     return undefined
@@ -66,13 +70,13 @@ export class PdfClient {
     this.closed = true
     this.worker?.terminate()
     this.stopRequest?.()
-    this.queue.splice(0).forEach((task) => task.reject(new DOMException('已取消', 'AbortError')))
+    this.queue.splice(0).forEach((task) => task.reject(canceled()))
     void this.local?.then((engine) => engine.dispose()).catch(() => {})
   }
 
   private submit(job: Job, signal?: AbortSignal, report?: ReportProgress) {
     return new Promise<number | Blob>((resolve, reject) => {
-      if (this.closed) return reject(new DOMException('已取消', 'AbortError'))
+      if (this.closed) return reject(canceled())
       this.queue.push({ job, report, signal, resolve, reject })
       void this.drain()
     })
@@ -102,7 +106,7 @@ export class PdfClient {
           this.worker.terminate()
           this.worker = undefined
         }
-        if (this.closed) throw new DOMException('已取消', 'AbortError')
+        if (this.closed) throw canceled()
         this.local ??= import('./runtime').then(({ PdfRuntime }) => new PdfRuntime())
         task.resolve(await (await this.local).run(request, task.report))
       } catch (error) {

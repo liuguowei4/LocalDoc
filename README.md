@@ -4,7 +4,9 @@
   <p><strong>🟢 100% Local & Offline · Zero Cloud Upload</strong><br/>100% 本地离线处理 · 文件不离开你的设备</p>
   <p>开源、免费的本地文档工具箱，在浏览器里合并拆分 PDF、一键识别并遮盖敏感信息、批量压缩图片，替代日常使用的付费在线工具。</p>
   <p>Open-Source Privacy-First Local PDF &amp; Document Toolkit — Free Alternative to Smallpdf &amp; Adobe Acrobat</p>
-  <p><a href="#quick-start">快速启动</a> · <a href="#features">功能演示</a> · <a href="#compare">工具对比</a> · <a href="#english">English</a> · <a href="./LICENSE">MIT License</a></p>
+  <h3><a href="https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip">⬇ 下载便携版 · Download LocalDoc</a></h3>
+  <p>解压后双击 <code>LocalDoc.html</code>，无需安装。<br/>Extract the ZIP and open <code>LocalDoc.html</code>. No setup required.</p>
+  <p><a href="https://github.com/liuguowei4/LocalDoc/releases/latest">版本说明 / Release notes</a> · <a href="#quick-start">快速启动</a> · <a href="#features">功能演示</a> · <a href="#compare">工具对比</a> · <a href="#english">English</a> · <a href="./LICENSE">MIT License</a></p>
 </div>
 
 **发合同前，先把手机号、身份证号和金额遮住。** 打开「智能打码脱敏」，点「试用示例」，看看 LocalDoc 如何在一份虚构合同中标出五类信息。你可以切换遮罩样式、手动补框，再导出一份无法复制底层文字的新 PDF。
@@ -16,9 +18,26 @@
 <a id="quick-start"></a>
 ## 快速启动
 
-选择一种方式即可。启动后访问 **[本地工作台](http://127.0.0.1:3000/)**。不需要账号、数据库或 API 密钥。
+### 下载即用
 
-### 从源码开发
+1. 下载 **[LocalDoc-Portable.zip](https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip)**。在 [Releases](https://github.com/liuguowei4/LocalDoc/releases/latest) 中请选择同名附件，GitHub 的 Source code 是源码包。
+2. 将 ZIP 解压到自己的文件夹，双击 **`LocalDoc.html`**。如果默认打开了文本编辑器，右键选择新版桌面 Chrome 或 Edge。
+3. 右上角可以切换 **English / 中文**。点击「试用示例」，第一次打开就能离线操作，无需安装 Node.js 或 Docker。
+
+便携版将应用、字体、PDF 引擎和中英文 OCR 数据放在同一个 HTML 文件内。无需开启本地服务或修改浏览器的安全选项。**导出后再刷新或关闭**。部分浏览器对本地文件的存储有限制，移动 HTML、换浏览器或清理数据后可能看不到旧历史和语言偏好。
+
+<details>
+<summary>可选 · 验证下载文件的 SHA-256</summary>
+
+同一版本的 [校验文件](https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip.sha256) 包含 ZIP 的 SHA-256。在下载目录用 PowerShell 运行 `Get-FileHash .\LocalDoc-Portable.zip -Algorithm SHA256`，或在 macOS / Linux 终端运行 `shasum -a 256 LocalDoc-Portable.zip`，核对两处哈希值。
+
+</details>
+
+### 本地开发与部署
+
+以下方式适合开发或自托管。启动后访问 **[本地工作台](http://127.0.0.1:3000/)**。不需要账号、数据库或 API 密钥。
+
+#### 从源码开发
 
 在项目根目录使用 **Node.js 22.13+** 和 npm。首次安装通常需要联网取得依赖，安装脚本会将中英文 OCR 模型、PDF 字体和 WebAssembly 文件复制到本地。
 
@@ -29,7 +48,7 @@ npm run dev
 
 如果安装时禁用了 npm 生命周期脚本，启动前先运行 `node scripts/assets.mjs`。日常开发只需 `npm run dev`。
 
-### Docker 单容器
+#### Docker 单容器
 
 在含有 [Dockerfile](./Dockerfile) 的目录构建一次镜像。运行时由 [Nginx](./nginx.conf) 在容器的 80 端口提供静态文件。
 
@@ -45,7 +64,7 @@ docker run --rm -p 127.0.0.1:3000:80 localdoc:local
 
 若要从局域网其他设备访问，可将端口映射改为 `-p 3000:80`。这会扩大监听范围。浏览器仍在访问者自己的设备上处理文档。
 
-### 生产构建与便携版
+#### 生产构建与发行包
 
 已执行 `npm ci` 后，运行以下命令即可在本机托管生产版。请先停止占用 3000 端口的开发服务。
 
@@ -54,12 +73,14 @@ npm run build
 npm start
 ```
 
-已有 `LocalDoc-1.0.0-web.zip` 时，解压后用 Node.js 22.13+ 直接运行 `node scripts/serve.mjs`，无需安装 npm 依赖。Windows 也可双击 `Start-LocalDoc.cmd`。可以用 `npm run release` 在本地生成便携包、源码包和 SHA-256 校验文件。
+运行 `npm run release`，可在 `releases/` 生成独立便携包、校验文件、源码包及供自托管的 `-web.zip`。只有自托管 Web 包需要用 Node.js 运行 `node scripts/serve.mjs`。随包提供的 `dist/index.html` 需要通过服务访问。
+
+用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查 PDF、OCR、图片、历史记录和语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签（如 `v1.1.0`）并通过检查后发布便携 ZIP 和校验文件。
 
 <a id="features"></a>
 ## 四个日常场景
 
-工作台支持浅色、深色和跟随系统。启动后点击下表中的工具名，或从左侧导航进入。三个处理工具都提供「试用示例」，无需拿真实资料试手。
+工作台支持简体中文与英文，以及浅色、深色和跟随系统。首次打开根据浏览器选择语言，手动切换会保留当次编辑。便携版请从左侧导航进入，表中工具链接适用于本地服务。三个处理工具都提供「试用示例」，无需拿真实资料试手。
 
 | 想完成的事 | 怎么操作 | 结果 |
 | --- | --- | --- |
@@ -74,7 +95,7 @@ npm start
 | --- | --- |
 | `2-4` | 一个 PDF，含第 2、3、4 页 |
 | `1+3+5` | 一个 PDF，含第 1、3、5 页 |
-| `1-3,5+7` | 一个 ZIP，内有两份 PDF，分别是第 1 至 3 页和第 5、7 页 |
+| `1-3,4+6` | 一个 ZIP，内有两份 PDF，分别是第 1 至 3 页和第 4、6 页 |
 
 按 `Ctrl / ⌘ + O` 可选择文件。整理 PDF 时，按空格选中页面，用方向键移动，再按空格放下。切换工具保留当次编辑，刷新或关闭页面会丢弃未导出的工作。
 
@@ -86,14 +107,14 @@ npm start
 | 免费使用 | MIT 开源，无账号、无每日配额 | 免费版有每日下载限制，Pro 提供不限次下载 | Basic 限制文档处理量，Premium 提供不限量处理 |
 | 合同脱敏 | 自动框选五类信息，可按类别开关并手动补框 | 可选中文字或区域后永久移除 | 提供文字搜索、选区和智能脱敏 |
 | 扫描件 | 在脱敏工具内自动运行本地简体中文和英文 OCR | 提供 PDF OCR 工具，免费版有下载限制 | 无可选文字时，脱敏页提示先运行 OCR 工具 |
-| 使用方式 | 本机服务、Docker 或自托管静态站点，资源就绪后可断网使用 | 可直接打开网页使用脱敏工具 | 提供网页工具，Premium 也涵盖移动端和桌面端 |
+| 使用方式 | 便携 HTML、本机服务、Docker 或自托管静态站点，文件在设备上处理 | 可直接打开网页使用脱敏工具 | 提供网页工具，Premium 也涵盖移动端和桌面端 |
 
 对比依据为 [Smallpdf 套餐](https://smallpdf.com/pricing)与[脱敏说明](https://smallpdf.com/redact-pdf)、[iLovePDF 套餐](https://www.ilovepdf.com/pricing)与[脱敏说明](https://www.ilovepdf.com/redact-pdf)。套餐权益可能变化，以各自官网为准。LocalDoc 聚焦表中的高频任务，尚未提供 Office 互转、电子签章或可搜索 PDF 导出。
 
 ## 文件留在哪里
 
 - **处理过程**　应用读取本地文件，在浏览器内执行 PDF 渲染、OCR、重编码和打包。识别引擎与语言包随应用提供，处理文件无需云端 API。可以查看 [资源准备脚本](./scripts/assets.mjs)与[本机静态服务](./scripts/serve.mjs)。
-- **离线使用**　本机服务或便携包备齐资源后即可断外网工作。生产版在回环地址或 HTTPS 上会尝试缓存应用静态资源，缓存完成后可断网刷新。浏览器可能清理缓存，开发模式不注册离线缓存。
+- **离线使用**　便携版内置离线资源，直接从文件打开。生产版在回环地址或 HTTPS 上会尝试缓存应用静态资源，缓存完成后可断网刷新。浏览器可能清理缓存，开发模式不注册离线缓存。
 - **历史记录**　默认在当前浏览器的 IndexedDB 保存文件名、工具、时间及输入输出字节数，不写入原文件或 OCR 全文。偏好保存在 localStorage。共享设备上，建议先关闭记录并清空已有历史。关闭记录不会自动删除旧记录。
 - **节省统计**　按导出记录累加文件数，重复导出会重复计数。仅累计每次输出比输入少的字节数，图片打包不计 ZIP 外壳。拆分、删页也会改变统计值。
 
@@ -129,7 +150,8 @@ Windows 默认使用已安装的 Chrome。其他平台请先运行 `npx playwrig
 以下为后续计划，欢迎在 Issues 讨论优先级。
 
 - [ ] 基于 [Tauri v2 工程](./src-tauri/) 验证并发布 Windows `.exe` 和 macOS `.dmg` 安装包，完善签名和公证流程。
-- [ ] 增加英文界面与更多 OCR 语言包，支持按需选择语言。
+- [x] 简体中文与英文界面，独立 HTML 离线便携版。
+- [ ] 增加更多 OCR 语言包，支持按需选择语言。
 - [ ] 扩展 HEIC、AVIF 等图片格式，优先验证离线处理与色彩保真。
 
 仓库已提供桌面窗口、图标和打包配置。在目标系统安装 [Tauri 平台构建依赖](https://v2.tauri.app/start/prerequisites/) 后，可用 `npm run tauri -- dev` 调试。Windows 构建命令为 `npm run tauri -- build --bundles nsis`，macOS 为 `npm run tauri -- build --bundles dmg`。
@@ -142,9 +164,19 @@ LocalDoc 使用 [MIT License](./LICENSE)，允许使用、修改、再分发和�
 
 ## English
 
-**Merge PDFs, redact a scanned contract and compress a batch of images without sending your files to the cloud.** LocalDoc runs in your browser, requires no account and imposes no daily quota. The interface is currently in Simplified Chinese. OCR supports Simplified Chinese and English.
+**Merge PDFs, redact a scanned contract and compress a batch of images without sending your files to the cloud.** LocalDoc runs in your browser, requires no account and imposes no daily quota. The interface and offline OCR both support English and Simplified Chinese.
 
-### Quick start
+### [Download the portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip)
+
+1. Download **LocalDoc-Portable.zip** from the [latest release](https://github.com/liuguowei4/LocalDoc/releases/latest). GitHub’s source archives are for developers.
+2. Extract the ZIP and double-click **`LocalDoc.html`**. Use a recent desktop version of Chrome or Edge. The app, PDF engine and OCR models are bundled, so the very first run can be offline.
+3. Select **Try sample**. The app follows your browser language initially. Switch between English and Chinese at the top right without losing edits.
+
+No installer, server, Node.js or Docker is required for this edition. Browser storage for local files can vary. Moving the file or changing browsers can affect access to saved preferences and history. Export your work before reloading or closing the page.
+
+![LocalDoc in English showing five sample redactions](./docs/demo-en.png)
+
+### Developer quick start
 
 From the repository root, use **Node.js 22.13+** and npm. The initial install normally needs internet access. It prepares the OCR models, fonts and WebAssembly files locally.
 
@@ -153,7 +185,7 @@ npm ci
 npm run dev
 ```
 
-Open [LocalDoc](http://127.0.0.1:3000/). Select **试用示例** to try the built-in examples without opening a personal file. For production, stop the dev server, run `npm run build` and then `npm start`.
+Open [LocalDoc](http://127.0.0.1:3000/). Select **Try sample** to try the built-in examples without opening a personal file. For production, stop the dev server, run `npm run build` and then `npm start`.
 
 **Docker** uses one Nginx container. Build the image once, then reuse the second command to launch it on your computer.
 
@@ -166,10 +198,10 @@ docker run --rm -p 127.0.0.1:3000:80 localdoc:local
 
 | Workflow | Try it |
 | --- | --- |
-| PDF | Drag thumbnails to reorder, rotate or delete pages. Split `1-3,5+7` into two documents in a ZIP. Optional scan compression rasterizes pages and removes selectable text and links. |
+| PDF | Drag thumbnails to reorder, rotate or delete pages. Split `1-3,4+6` into two documents in a ZIP. Optional scan compression rasterizes pages and removes selectable text and links. |
 | Redaction | Detect mainland Chinese mobile numbers, 18-character IDs, email addresses, payment card numbers and monetary amounts. Review suggested boxes, draw missing ones and choose black, mosaic or Gaussian blur. |
 | Images | Batch convert JPG, PNG and WebP. Compare the original and output with a slider, check byte savings, then download individual images or a ZIP. |
-| History | Search and delete local entries or disable future logging in **设置**. Browser storage contains file names, tool names, timestamps and byte counts. It excludes the original files and OCR text. |
+| History | Search and delete local entries or disable future logging in **Settings**. Browser storage contains file names, tool names, timestamps and byte counts. It excludes the original files and OCR text. |
 
 **Check every page before sharing.** Detection can miss sensitive fields. All three styles overwrite the selected pixels before adding any texture. The exported PDF contains flattened images of all pages, with no original text layer or annotations. PNG export saves the current page. Unmarked content remains visible.
 
@@ -177,8 +209,8 @@ All processing assets ship with the application. The local server works without 
 
 ### Build and contribute
 
-Run `npm test` for unit tests. After `npm run build`, run `npm run test:e2e` with Chrome on Windows or Playwright Chromium elsewhere. Use `npm run release` for portable web and source ZIPs with SHA-256 checksums. [Preview instructions](./docs/RECORDING.md#english) explain how to record or regenerate the GIF.
+Run `npm test` for unit tests. After `npm run build`, run `npm run test:e2e` with Chrome on Windows or Playwright Chromium elsewhere. Use `npm run release` to build the portable, web and source ZIPs with SHA-256 checksums. Run `npm run test:portable` to test the portable ZIP offline. [Preview instructions](./docs/RECORDING.md#english) explain how to record or regenerate the GIF.
 
-The [Tauri v2 scaffold](./src-tauri/) is included. Native Windows and macOS releases, an English interface, more OCR languages and additional image formats are planned. For bug reports, use synthetic documents and include your browser version and steps to reproduce.
+The [Tauri v2 scaffold](./src-tauri/) is included. Native Windows and macOS releases, more OCR languages and additional image formats are planned. For bug reports, use synthetic documents and include your browser version and steps to reproduce.
 
 [MIT License](./LICENSE) © 2026 LocalDoc contributors. Keep the copyright and permission notices when redistributing the software.

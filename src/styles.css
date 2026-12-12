@@ -173,6 +173,19 @@ main {max-width:1280px;padding:clamp(32px,5.3vh,62px) var(--gutter) 50px;margin:
   .help {display:none}
   .app-shell {--gutter:12px}
 }
+.language-switch {display:flex;flex-shrink:0}
+.drop-zone h2 {text-align:center}
+:lang(en) .sidebar nav button {text-align:left;gap:10px;padding-inline:12px}
+:lang(en) .stat-numbers div {padding-left:12px}
+@media(max-width:639px) {
+  .privacy-detail,.language-switch svg {display:none}
+  .language-switch {padding:0 6px;font-size:12px}
+  .page-title h1:lang(en) {font-size:clamp(18px,5.1vw,23px)}
+}
+@media(max-width:365px) {
+  .topbar {gap:3px;padding:0 7px}
+  .privacy-badge {padding-inline:5px}
+}
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after {transition-duration:0s!important;animation-duration:0s!important}
 }

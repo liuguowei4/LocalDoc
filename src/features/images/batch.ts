@@ -1,4 +1,6 @@
 import { encodeImage, type Converted, type Settings } from './encode'
+import ImageWorker from '../../workers/image.worker?worker'
+import { ImageError, type ImageErrorCode } from './errors'
 
 export type ImageJob = {
   id: number
@@ -9,7 +11,7 @@ export type ImageJob = {
 }
 export type ImageState =
   | { status: 'busy' }
-  | { status: 'failed'; reason: string }
+  | { status: 'failed'; reason: ImageErrorCode }
   | { status: 'ready'; result: Converted }
 
 export function buildJobs(files: File[], removed: Set<number>, settings: Settings) {
@@ -38,11 +40,11 @@ async function processImage({ file, settings }: ImageJob, signal: AbortSignal): 
     return encodeImage(file, settings)
   }
 
-  const worker = new Worker(new URL('../../workers/image.worker.ts', import.meta.url), { type: 'module' })
+  const worker = new ImageWorker()
   return new Promise<Converted>((resolve, reject) => {
     signal.addEventListener('abort', () => reject(signal.reason), { once: true })
-    worker.onmessage = ({ data }) => data.result ? resolve(data.result) : reject(new Error(data.error))
-    worker.onerror = () => reject(new Error('图片处理线程中断，请重试'))
+    worker.onmessage = ({ data }) => data.result ? resolve(data.result) : reject(new ImageError(data.error))
+    worker.onerror = () => reject(new ImageError('worker'))
     worker.postMessage({ file, settings })
   }).finally(() => worker.terminate())
 }
@@ -101,7 +103,7 @@ export class ImageBatch {
     try {
       state = { status: 'ready', result: await processImage(job, signal) }
     } catch (error) {
-      state = { status: 'failed', reason: error instanceof Error ? error.message : '无法处理图片' }
+      state = { status: 'failed', reason: error instanceof ImageError ? error.code : 'processing' }
     }
     if (signal.aborted) return
     this.states.set(job.key, state)

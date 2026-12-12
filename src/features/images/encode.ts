@@ -1,4 +1,5 @@
 import { shrinkPng } from './png'
+import { ImageError } from './errors'
 
 export type Format = 'webp' | 'jpeg' | 'png'
 export type Settings = { format: Format; quality: number }
@@ -16,7 +17,7 @@ async function sniffFormat(file: File): Promise<Format> {
   if (header.startsWith('\x89PNG\r\n\x1a\n')) return 'png'
   if (header.startsWith('\xff\xd8\xff')) return 'jpeg'
   if (header.startsWith('RIFF') && header.endsWith('WEBP')) return 'webp'
-  throw new Error('请使用 PNG、JPG 或 WebP 格式的图片')
+  throw new ImageError('format')
 }
 
 async function decodeImage(file: File) {
@@ -49,7 +50,7 @@ async function render(
   const type = 'image/' + format
   try {
     const ctx = surface.getContext('2d')
-    if (!ctx || !('drawImage' in ctx)) throw new Error('无法创建画布，请减少图片尺寸')
+    if (!ctx || !('drawImage' in ctx)) throw new ImageError('canvas')
     if (format === 'jpeg') {
       ctx.fillStyle = '#ffffff'
       ctx.fillRect(0, 0, width, height)
@@ -60,13 +61,13 @@ async function render(
       ? await surface.convertToBlob({ type, quality: quality / 100 })
       : await new Promise<Blob>((resolve, reject) => {
           surface.toBlob(
-            (output) => output ? resolve(output) : reject(new Error('编码失败，请减小图片尺寸')),
+            (output) => output ? resolve(output) : reject(new ImageError('encode')),
             type,
             quality / 100,
           )
         })
     // Canvas silently falls back to PNG when the target format isn't supported.
-    if (blob.type !== type) throw new Error('浏览器暂不支持此格式，请切换输出格式')
+    if (blob.type !== type) throw new ImageError('unsupported')
     return blob
   } finally {
     surface.width = surface.height = 0
@@ -77,12 +78,12 @@ export async function encodeImage(file: File, settings: Settings): Promise<Conve
   const { format, quality } = settings
   const sourceFormat = await sniffFormat(file)
   const { image, dispose } = await decodeImage(file).catch(() => {
-    throw new Error('图片无法解码，请检查文件是否完整')
+    throw new ImageError('decode')
   })
   const { width, height } = image
   try {
     if (!width || !height || width * height > 40_000_000) {
-      throw new Error('单张图片需在 4000 万像素以内')
+      throw new ImageError('dimensions')
     }
 
     const scale = Math.min(1, 88 / Math.max(width, height))

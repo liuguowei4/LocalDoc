@@ -1,13 +1,15 @@
-export const labels = {
-  phone: '手机号码',
-  identity: '身份证号',
-  email: '电子邮箱',
-  card: '银行卡号',
-  money: '金额',
-  manual: '手动框选',
-} as const
+export function categoryLabels(t: (zh: string, en: string) => string) {
+  return {
+    phone: t('手机号码', 'Mobile number (CN)'),
+    identity: t('身份证号', 'National ID (CN)'),
+    email: t('电子邮箱', 'Email address'),
+    card: t('银行卡号', 'Bank card number'),
+    money: t('金额', 'Amount'),
+    manual: t('手动框选', 'Manual selection'),
+  }
+}
 
-export type Category = keyof typeof labels
+export type Category = keyof ReturnType<typeof categoryLabels>
 export type Match = { kind: Exclude<Category, 'manual'>; start: number; end: number }
 export type Rect = { x: number; y: number; w: number; h: number }
 export type Mask = Rect & { kind: Category }

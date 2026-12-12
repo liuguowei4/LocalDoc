@@ -1,4 +1,5 @@
 import { Zip, ZipPassThrough } from 'fflate'
+import { ImageError } from './errors'
 
 type ImageOutput = { outputName: string; blob: Blob }
 
@@ -7,7 +8,7 @@ type ImageOutput = { outputName: string; blob: Blob }
 export async function archiveImages(files: ImageOutput[], signal: AbortSignal) {
   const estimate = files.reduce((sum, file) => sum + file.blob.size + 640, 22)
   if (files.length >= 65535 || estimate >= 0xffffffff) {
-    throw new Error('超出标准 ZIP 容量，请分批下载')
+    throw new ImageError('archiveLimit')
   }
   const parts: Blob[] = []
   const zip = new Zip((error, data) => {

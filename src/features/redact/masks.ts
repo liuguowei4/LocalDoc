@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n'
 import type { Mask } from './detection'
 import { makeCanvas, type Page, type Source } from './source'
 
@@ -70,7 +71,7 @@ async function flatten(page: Page, masks: Mask[], style: Style, mime: string) {
   paint(ctx, masks, style)
   try {
     return await new Promise<Blob>((resolve, reject) => {
-      result.toBlob((blob) => blob ? resolve(blob) : reject(new Error('图片编码失败')), mime, 0.96)
+      result.toBlob((blob) => blob ? resolve(blob) : reject(new Error(t('图片编码失败', 'Could not encode the image.'))), mime, 0.96)
     })
   } finally {
     result.width = result.height = 1

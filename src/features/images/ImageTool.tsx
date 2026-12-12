@@ -7,21 +7,18 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { downloadBlob, formatBytes } from '@/lib/files'
 import { recordTask } from '@/lib/history'
+import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { archiveImages } from './archive'
 import { buildJobs, ImageBatch, type ImageJob, type ImageState } from './batch'
 import Comparison, { Thumbnail } from './Comparison'
 import type { Format } from './encode'
+import { ImageError, imageErrorMessage } from './errors'
 import './images.css'
 
 type Props = { files: File[]; onAdd: () => void; onReset: () => void }
 
 const formats = { webp: 'WebP', jpeg: 'JPG', png: 'PNG' }
-const descriptions = {
-  webp: '支持透明背景，动图转换为首帧。',
-  jpeg: '透明区域填充白色，动图转换为首帧。',
-  png: 'PNG 原图无损优化，其他格式转换为静态 PNG。',
-}
 
 function SizeChange({ input, output }: { input: number; output?: number }) {
   const delta = output == null || input === 0 ? 0 : (output - input) * 100 / input
@@ -56,7 +53,9 @@ type FileRowProps = {
 }
 
 function FileRow({ job, state, active, locked, onSelect, onRemove }: FileRowProps) {
+  const { t } = useI18n()
   const result = state?.status === 'ready' ? state.result : undefined
+  const error = state?.status === 'failed' ? imageErrorMessage(state.reason) : undefined
   async function download() {
     if (!result) return
     downloadBlob(result.blob, job.outputName)
@@ -70,7 +69,7 @@ function FileRow({ job, state, active, locked, onSelect, onRemove }: FileRowProp
       active ? 'border-primary/30 bg-primary/5' : 'border-transparent hover:bg-muted/60',
     )}>
       <button type="button" className="flex min-w-0 flex-1 items-center gap-2.5 py-3 text-left" onClick={onSelect}
-        aria-pressed={active} aria-label={'预览 ' + job.file.name}>
+        aria-pressed={active} aria-label={t('预览 ', 'Preview ') + job.file.name}>
         <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md border bg-card text-muted-foreground">
           {result ? <Thumbnail blob={result.thumbnail} />
             : state?.status === 'failed' ? <TriangleAlert className="size-4 text-amber-500" />
@@ -79,17 +78,17 @@ function FileRow({ job, state, active, locked, onSelect, onRemove }: FileRowProp
         </span>
         <span className="min-w-0 flex-1">
           <span title={job.file.name} className="mb-1 block truncate text-sm font-medium">{job.file.name}</span>
-          {state?.status === 'failed'
-            ? <span className="block truncate text-xs text-destructive" title={state.reason}>{state.reason}</span>
+          {error
+            ? <span className="block truncate text-xs text-destructive" title={error}>{error}</span>
             : <SizeChange input={job.file.size} output={result?.blob.size} />}
         </span>
       </button>
       <Button variant="ghost" size="icon-sm" disabled={!result || locked} className="shrink-0 text-muted-foreground"
-        onClick={download} aria-label={'下载 ' + job.outputName} title="下载图片">
+        onClick={download} aria-label={t('下载 ', 'Download ') + job.outputName} title={t('下载图片', 'Download image')}>
         <Download />
       </Button>
       <Button variant="ghost" size="icon-sm" disabled={locked} className="shrink-0 text-muted-foreground hover:text-destructive"
-        onClick={onRemove} aria-label={'移除 ' + job.file.name} title="移除图片">
+        onClick={onRemove} aria-label={t('移除 ', 'Remove ') + job.file.name} title={t('移除图片', 'Remove image')}>
         <X />
       </Button>
     </li>
@@ -97,6 +96,12 @@ function FileRow({ job, state, active, locked, onSelect, onRemove }: FileRowProp
 }
 
 export default function ImageTool({ files, onAdd, onReset }: Props) {
+  const { t } = useI18n()
+  const descriptions = {
+    webp: t('支持透明背景，动图转换为首帧。', 'WebP preserves transparency. Animated images use the first frame.'),
+    jpeg: t('透明区域填充白色，动图转换为首帧。', 'JPG fills transparent areas with white. Animated images use the first frame.'),
+    png: t('PNG 原图无损优化，其他格式转换为静态 PNG。', 'PNG files are compressed losslessly. Other formats become still PNG images.'),
+  }
   const [format, setFormat] = useState<Format>('webp')
   const [quality, setQuality] = useState(80)
   const [appliedQuality, setAppliedQuality] = useState(80)
@@ -133,6 +138,7 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
   })
   const failures = jobs.filter(job => states.get(job.key)?.status === 'failed').length
   const completed = ready.length + failures
+  const readyCount = ready.length + (ready.length === 1 ? ' image' : ' images')
   const inputBytes = ready.reduce((bytes, job) => bytes + job.file.size, 0)
   const outputBytes = ready.reduce((bytes, job) => bytes + job.blob.size, 0)
 
@@ -151,10 +157,10 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
       const archive = await archiveImages(ready, controller.signal)
       controller.signal.throwIfAborted()
       downloadBlob(archive, 'LocalDoc-' + formats[format] + '.zip')
-      toast.success('已打包 ' + ready.length + ' 张图片')
+      toast.success(t('已打包 ' + ready.length + ' 张图片', 'Created a ZIP with ' + readyCount))
       await recordTask({ tool: 'images', names: ready.map(job => job.file.name), inputBytes, outputBytes })
     } catch (error) {
-      if (!controller.signal.aborted) toast.error(error instanceof Error ? error.message : '打包失败，请重试')
+      if (!controller.signal.aborted) toast.error(imageErrorMessage(error instanceof ImageError ? error.code : 'archive'))
     } finally {
       if (!controller.signal.aborted) setZipping(false)
       zipController.current = null
@@ -163,11 +169,11 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
 
   return (
     <div className="image-tool space-y-4">
-      <section aria-label="图片转换设置" className="rounded-2xl border bg-card p-4 shadow-xs">
+      <section aria-label={t('图片转换设置', 'Image conversion settings')} className="rounded-2xl border bg-card p-4 shadow-xs">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm font-medium">输出格式</span>
-            <div className="flex rounded-lg bg-muted p-1" role="group" aria-label="输出格式">
+            <span className="text-sm font-medium">{t('输出格式', 'Output format')}</span>
+            <div className="flex rounded-lg bg-muted p-1" role="group" aria-label={t('输出格式', 'Output format')}>
               {(Object.keys(formats) as Format[]).map(value => (
                 <button key={value} disabled={zipping} aria-pressed={format === value}
                   onClick={() => setFormat(value)}
@@ -179,10 +185,10 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
           </div>
           <div className="flex min-h-9 flex-[1_1_185px] items-center gap-3 text-sm">
             {format === 'png'
-              ? <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400"><ShieldCheck className="size-4" />无损压缩</span>
+              ? <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400"><ShieldCheck className="size-4" />{t('无损压缩', 'Lossless compression')}</span>
               : (
                 <>
-                  <label htmlFor="image-quality" className="font-medium">画质</label>
+                  <label htmlFor="image-quality" className="font-medium">{t('画质', 'Quality')}</label>
                   <input id="image-quality" type="range" value={quality} min={1} max={100} disabled={zipping}
                     onChange={event => setQuality(Number(event.currentTarget.value))}
                     className="h-2 min-w-0 max-w-64 flex-1 cursor-pointer accent-primary" />
@@ -191,21 +197,23 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
               )}
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <Button disabled={zipping} variant="ghost" size="sm" onClick={onReset} className="text-muted-foreground"><Trash2 />清空</Button>
-            <Button disabled={zipping} variant="outline" size="sm" onClick={onAdd}><Plus />添加图片</Button>
+            <Button disabled={zipping} variant="ghost" size="sm" onClick={onReset} className="text-muted-foreground"><Trash2 />{t('清空', 'Clear')}</Button>
+            <Button disabled={zipping} variant="outline" size="sm" onClick={onAdd}><Plus />{t('添加图片', 'Add images')}</Button>
           </div>
         </div>
-        <p className="mt-2.5 text-xs leading-5 text-muted-foreground">{descriptions[format]}同格式处理后若体积未减小，将保留原图。</p>
+        <p className="mt-2.5 text-xs leading-5 text-muted-foreground">
+          {descriptions[format]}{t('同格式处理后若体积未减小，将保留原图。', ' When the format stays the same, we keep the original if the result is no smaller.')}
+        </p>
       </section>
 
       <div className="image-workspace">
         <Comparison job={current} state={states.get(current.key)} onRetry={() => batch.retry(current.key)} />
-        <section aria-label="图片列表" className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-xs">
+        <section aria-label={t('图片列表', 'Image list')} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-xs">
           <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
-            <h2 className="text-sm font-semibold">图片列表 <span className="ml-1.5 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{jobs.length}</span></h2>
+            <h2 className="text-sm font-semibold">{t('图片列表', 'Image list')} <span className="ml-1.5 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{jobs.length}</span></h2>
             <span role="status" className="text-xs text-muted-foreground tabular-nums">
-              {adjusting ? '正在调整画质…' : '已处理 ' + completed + ' / ' + jobs.length}
-              {failures > 0 && <span className="ml-2 text-amber-600 dark:text-amber-400">{failures} 张失败</span>}
+              {adjusting ? t('正在调整画质…', 'Adjusting quality…') : t('已处理 ', 'Processed ') + completed + ' / ' + jobs.length}
+              {failures > 0 && <span className="ml-2 text-amber-600 dark:text-amber-400">{failures}{t(' 张失败', ' failed')}</span>}
             </span>
           </div>
           <ul className="max-h-[min(44vh,24rem)] flex-1 space-y-1 overflow-y-auto p-2">
@@ -216,13 +224,13 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
           </ul>
           <div className="mt-auto space-y-3 border-t p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">合计 {ready.length} 张</span>
+              <span className="text-xs text-muted-foreground">{t('合计 ' + ready.length + ' 张', readyCount + ' ready')}</span>
               {ready.length > 0 && <SizeChange input={inputBytes} output={outputBytes} />}
             </div>
             <Button className="w-full" onClick={downloadZip} disabled={zipping || adjusting || !ready.length || completed !== jobs.length}>
-              {zipping ? <><LoaderCircle className="animate-spin" />正在打包…</> : <><FileArchive />打包下载 ZIP</>}
+              {zipping ? <><LoaderCircle className="animate-spin" />{t('正在打包…', 'Creating ZIP…')}</> : <><FileArchive />{t('打包下载 ZIP', 'Download ZIP')}</>}
             </Button>
-            {failures > 0 && <p className="text-xs text-muted-foreground">仅打包成功的图片。选中失败项可重试。</p>}
+            {failures > 0 && <p className="text-xs text-muted-foreground">{t('仅打包成功的图片。选中失败项可重试。', 'The ZIP includes only successful images. Select a failed image to retry.')}</p>}
           </div>
         </section>
       </div>
