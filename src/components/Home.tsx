@@ -2,17 +2,17 @@ import { useState, type KeyboardEvent } from 'react'
 import { ArrowUpRight, ChevronRight, Clock3, CornerDownLeft, FolderOpen, Search, Sparkles } from 'lucide-react'
 import { formatBytes } from '@/lib/files'
 import { t } from '@/lib/i18n'
-import { titles, toolKeys, type Entry, type Tool } from '@/lib/history'
+import type { Entry, Tool } from '@/lib/history'
 import { MiniArt, UploadArt } from './Artwork'
-import { toolIcons, toolbox, matchingTools } from './tools'
+import { matchingTools, modeTitle, sectionFor, sectionIcon, sectionModes, sections, sectionShort, sectionTitle, toolbox, type Section } from './tools'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog'
 import { Button } from './ui/button'
 
 export function Home({go,choose,dragging,search,entries,count,saved,active}:{
-  go:(key:Tool)=>void; choose:()=>void; dragging:boolean; search:()=>void
+  go:(key:Section)=>void; choose:()=>void; dragging:boolean; search:()=>void
   entries:Entry[]; count:number; saved:number; active:Tool[]
 }) {
-  const recent = Array.from(new Set([...active,...entries.map(e=>e.tool)])).slice(0,4)
+  const recent = Array.from(new Set([...active.map(sectionFor),...entries.map(e=>sectionFor(e.tool))])).slice(0,4)
   const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
   return <div className="home">
     <div className="page-title">
@@ -33,26 +33,26 @@ export function Home({go,choose,dragging,search,entries,count,saved,active}:{
     </div>
     {recent.length>0&&<section className="recent-tools">
       <h2><Clock3 size={16}/>{t('最近使用','Recent tools')}</h2>
-      {recent.map(key=><button key={key} onClick={()=>go(key)}>{titles[key]}<ChevronRight size={14}/></button>)}
+      {recent.map(key=><button key={key} onClick={()=>go(key)}>{sectionTitle(key)}<ChevronRight size={14}/></button>)}
     </section>}
     <h2 className="home-heading">{t('全部工具','All tools')}</h2>
     <div className="home-grid">
-      {toolKeys.map(key=><button key={key} className="tool-card group" onClick={()=>go(key)}>
+      {sections.map(key=><button key={key} className="tool-card group" onClick={()=>go(key)}>
         <MiniArt tool={key}/>
         <ArrowUpRight className="tool-link" size={17}/>
-        <h3>{titles[key]}</h3>
-        <p>{toolbox[key].short}</p>
+        <h3>{sectionTitle(key)}</h3>
+        <p>{sectionShort(key)}</p>
       </button>)}
     </div>
   </div>
 }
 
-export function ToolPicker({files,active,onClose,onChoose}:{
-  files: File[]; active:Tool[]; onClose:()=>void; onChoose:(key:Tool)=>void
+export function ToolPicker({files,active,recency,onClose,onChoose}:{
+  files: File[]; active:Tool[]; recency:Tool[]; onClose:()=>void; onChoose:(key:Tool)=>void
 }) {
   const [query,setQuery]=useState('')
   const [cursor,move]=useState(0)
-  const matches=matchingTools(query,files)
+  const matches=matchingTools(query,files,recency)
   const recommend=files.length>0
   function keyboard(event:KeyboardEvent<HTMLInputElement>){
     if(!matches.length||event.nativeEvent.isComposing) return
@@ -83,13 +83,16 @@ export function ToolPicker({files,active,onClose,onChoose}:{
       </div>}
       <div className="max-h-[53dvh] space-y-1 overflow-auto" role={recommend?'group':'listbox'} aria-label={t('工具列表','Tools')} id="tool-options">
         {matches.map((key,i)=>{
-          const Icon=toolIcons[key]
+          const section=sectionFor(key)
+          const Icon=sectionIcon(section)
+          const detail=sectionModes[section].length>1&&(recommend||query.trim())
+            ? modeTitle(key)+' · '+toolbox[key].short : sectionShort(section)
           const used=recommend&&active.includes(key)
           return <button key={key} id={'pick-'+key} role={recommend?undefined:'option'} aria-selected={recommend?undefined:cursor===i}
             className="flex w-full items-center gap-3 rounded-xl p-3 text-left hover:bg-muted aria-selected:bg-accent focus-visible:outline-offset-[-2px]"
             onClick={()=>onChoose(key)}>
             <Icon className="size-5 text-primary"/>
-            <span className="flex-1"><b className="font-semibold">{titles[key]}</b><span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{toolbox[key].short}</span>
+            <span className="flex-1"><b className="font-semibold">{sectionTitle(section)}</b><span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{detail}</span>
               {used&&<span className="text-xs font-semibold text-amber-700 dark:text-amber-300">{toolbox[key].input.multiple ?
                 t('将追加到已有文件','Adds to the current files'):t('将替换当前文件及未导出的编辑','Replaces the current file and edits')}</span>}
             </span>

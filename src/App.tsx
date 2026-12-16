@@ -1,16 +1,16 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { FilePlus2, LoaderCircle, PlayCircle } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import { AppShell, type Tab, type Theme } from '@/components/AppShell'
 import { DropZone } from '@/components/DropZone'
 import { Home, ToolPicker } from '@/components/Home'
-import { accepts, allTypes, toolbox } from '@/components/tools'
+import { accepts, allTypes, modeForFiles, modeTitle, preferredMode, sectionFor, sectionModes, sectionShort, sectionTitle, toolIcons, toolbox } from '@/components/tools'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { ClearHistory, History } from '@/features/history/History'
 import { t, useI18n } from '@/lib/i18n'
 import { formatBytes } from '@/lib/files'
-import { getPreference, setPreference, titles, toolKeys, useHistory, type Tool } from '@/lib/history'
+import { getPreference, setPreference, toolKeys, useHistory, type Tool } from '@/lib/history'
 
 const PdfTool = lazy(()=>import('@/features/pdf/PdfTool'))
 const tools = {
@@ -25,9 +25,28 @@ const tools = {
 function perTool<T>(create:()=>T) {
   return Object.fromEntries(toolKeys.map(key=>[key,create()])) as Record<Tool,T>
 }
-const tabFromHash = (): Tab => {
+type Route = Tool | 'home' | 'history'
+const tabFromHash = (): Route => {
   const key = location.hash.slice(1)
-  return toolKeys.includes(key as Tool) || key==='history' ? key as Tab : 'home'
+  if(key==='convert') return 'toPdf'
+  return toolKeys.includes(key as Tool) || key==='history' ? key as Route : 'home'
+}
+
+function ModeSwitch({mode,active,go}:{mode:Tool;active:Tool[];go:(mode:Tool)=>void}) {
+  const section=sectionFor(mode)
+  return <div className="mode-bar">
+    <div className="mode-switch" role="group" aria-label={sectionTitle(section)}>
+      {sectionModes[section].map(key=>{
+        const Icon=toolIcons[key]
+        const populated=key!==mode&&active.includes(key)
+        return <button key={key} aria-pressed={key===mode} onClick={()=>go(key)}
+          data-open={populated} title={populated?t('已保留当前文件','Files are still open'):undefined}>
+          <Icon size={17}/>{modeTitle(key)}
+        </button>
+      })}
+    </div>
+    <p>{toolbox[mode].description}</p>
+  </div>
 }
 
 class ToolBoundary extends Component<{children:ReactNode;reset:()=>void}> {
@@ -49,7 +68,7 @@ export default function App() {
   const [picker,showPicker] = useState<File[]>()
   const [replacement,confirmReplace] = useState<{tool:Tool;incoming:File[]}>()
   const edited = useRef(perTool(()=>false))
-  const [recency,touch] = useState<Tool[]>([])
+  const [recency,touch] = useState<Tool[]>(()=>tab==='home'||tab==='history'?[]:[tab])
   const [dragging,drag] = useState(false)
   const [example,load] = useState(false)
   const revision = useRef(perTool(()=>0))
@@ -60,13 +79,21 @@ export default function App() {
   const {entries,count,saved,available} = useHistory()
   const isHistory = tab==='history'
   const isHome = tab==='home'
+  const section = isHistory||isHome ? tab : sectionFor(tab)
+  const grouped = section==='convert'||section==='compress'
   const active = recency.filter(key=>files[key].length>0)
+  const recentModes = useMemo(()=>Array.from(new Set([...recency,...entries.map(entry=>entry.tool)])),[recency,entries])
   const visit = (key:Tool)=>touch(previous=>[key,...previous.filter(item=>item!==key)])
   const busy = !isHistory && !isHome && files[tab].length > 0
   const choose = ()=>input.current?.click()
-  function go(key:Tab) {
+  function go(key:Route) {
     if(key === tab) return
-    location.hash = key
+    location.hash = key==='toPdf'?'convert':key
+  }
+  function openSection(key:Tab) {
+    if(key===section)return
+    if(key==='home'||key==='history') return go(key)
+    go(preferredMode(key,recentModes))
   }
   useEffect(()=>{
     document.documentElement.classList.toggle('dark',dark)
@@ -92,7 +119,7 @@ export default function App() {
     }
   },[])
   useEffect(()=>{
-    document.title = titles[tab]+' · LocalDoc'
+    document.title = sectionTitle(section)+' · LocalDoc'
     function onKey(e:KeyboardEvent) {
       if(!(e.ctrlKey||e.metaKey)||document.querySelector('[role=dialog]')) return
       if(e.key.toLowerCase()==='k') {
@@ -105,7 +132,16 @@ export default function App() {
     }
     window.addEventListener('keydown',onKey)
     return ()=>window.removeEventListener('keydown',onKey)
-  },[tab,isHistory,locale])
+  },[section,isHistory,locale])
+
+  function importFiles(incoming:File[]) {
+    if(isHistory) return toast.info(t('请先选择要使用的工具','Select a tool first.'))
+    if(!grouped) return add(tab,incoming)
+    const supported = incoming.filter(file=>accepts('home',file))
+    const mode = modeForFiles(section,supported)
+    if(!mode) return toast.error(t('请分开添加 PDF 和图片。','Add PDFs and images separately.'))
+    if(add(mode,incoming))go(mode)
+  }
 
   function add(key:Tool|'home', incoming: File[]) {
     const accepted = incoming.filter(file=>accepts(key,file))
@@ -114,7 +150,8 @@ export default function App() {
       return false
     }
     if (key!=='home' && !toolbox[key].input.multiple && accepted.length>1) {
-      toast.error(t('此工具每次处理一个文件，请单独添加','Choose one file at a time for this tool.'))
+      toast.error(key==='toImages' ? t('PDF 转图片每次只能添加一个 PDF。','Choose one PDF at a time to convert to images.')
+        : t('此工具每次处理一个文件，请单独添加','Choose one file at a time for this tool.'))
       return false
     }
     if(accepted.length<incoming.length) toast.warning(t('已跳过空文件或格式不支持的文件','Skipped empty or unsupported files.'))
@@ -158,25 +195,25 @@ export default function App() {
       if(!e.dataTransfer.types.includes('Files')) return
       e.preventDefault();drag(false)
       if(document.querySelector('[role=dialog]')) return
-      if(!isHistory) add(tab,Array.from(e.dataTransfer.files))
-      else toast.info(t('请先选择要使用的工具','Select a tool first.'))
+      importFiles(Array.from(e.dataTransfer.files))
     }}>
-    <AppShell {...{tab,go,count,saved,dark,theme}} setTheme={v=>{changeTheme(v);setPreference('theme',v)}}>
-      {isHome ? <Home {...{go,choose,dragging,entries,count,saved,active}} search={()=>showPicker([])}/> :
-      <div className="page-title">
+    <AppShell tab={section} go={openSection} {...{count,saved,dark,theme}} setTheme={v=>{changeTheme(v);setPreference('theme',v)}}>
+      {isHome ? <Home go={openSection} {...{choose,dragging,entries,count,saved,active}} search={()=>showPicker([])}/> :
+      <div className={grouped?'page-title group-title':'page-title'}>
         <div>
-          <h1>{titles[tab]}</h1>
-          <p>{isHistory ? (count ? t('已为您本地安全处理 '+count+' 个文件，节省 '+formatBytes(saved)+' 空间。', count+(count===1?' file':' files')+' processed locally · '+formatBytes(saved)+' saved.') : t('仅保留此浏览器的处理记录，不保存原始文件。','History stays in this browser. Original files are never stored here.')) : toolbox[tab].description}</p>
+          <h1>{sectionTitle(section)}</h1>
+          <p>{isHistory ? (count ? t('已为您本地安全处理 '+count+' 个文件，节省 '+formatBytes(saved)+' 空间。', count+(count===1?' file':' files')+' processed locally · '+formatBytes(saved)+' saved.') : t('仅保留此浏览器的处理记录，不保存原始文件。','History stays in this browser. Original files are never stored here.')) : grouped ? sectionShort(section) : toolbox[tab].description}</p>
         </div>
         {isHistory ? !!entries.length && <ClearHistory/> : !busy &&
           <Button variant="outline" className="try-button" disabled={example} onClick={()=>void tryExample(tab)}>
             {example?<LoaderCircle className="animate-spin"/>:<PlayCircle className="size-[17px]"/>}{t('试用示例','Try sample')}
           </Button>}
       </div>}
-      {!isHistory && <input type="file" className="hidden" ref={input} aria-label={t('添加本地文件','Add local files')} multiple={isHome||toolbox[tab].input.multiple} accept={isHome?allTypes:toolbox[tab].input.accept}
-        onChange={e=>{const selected=Array.from(e.target.files??[]);e.target.value='';if(selected.length)add(tab,selected)}}/>}
-      {isHistory ? <History {...{go,entries,available}}/> : !isHome && !busy && <DropZone tool={tab} {...{choose,go,dragging}}/>}
-      {picker&&<ToolPicker files={picker} active={active} onClose={()=>showPicker(undefined)} onChoose={key=>{
+      {grouped&&!isHome&&!isHistory&&<ModeSwitch mode={tab} active={active} go={go}/>}
+      {!isHistory && <input type="file" className="hidden" ref={input} aria-label={t('添加本地文件','Add local files')} multiple={grouped||isHome||toolbox[tab].input.multiple} accept={grouped||isHome?allTypes:toolbox[tab].input.accept}
+        onChange={e=>{const selected=Array.from(e.target.files??[]);e.target.value='';if(selected.length)importFiles(selected)}}/>}
+      {isHistory ? <History {...{go,entries,available}}/> : !isHome && !busy && <DropZone tool={tab} go={openSection} {...{choose,dragging}}/>}
+      {picker&&<ToolPicker files={picker} active={active} recency={recentModes} onClose={()=>showPicker(undefined)} onChoose={key=>{
         showPicker(undefined)
         if(!picker.length||add(key,picker)) go(key)
       }}/>}
@@ -210,7 +247,7 @@ export default function App() {
           </ToolBoundary>
         </div>
       })}
-      {dragging&&busy&&<div className="pointer-events-none fixed inset-4 z-40 flex items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary bg-card/90 text-xl font-semibold text-primary"><FilePlus2/>{!toolbox[tab].input.multiple?t('松开以更换文件','Drop to replace file'):t('松开以添加文件','Drop to add files')}</div>}
+      {dragging&&busy&&<div className="pointer-events-none fixed inset-4 z-40 flex items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary bg-card/90 p-4 text-center text-xl font-semibold text-primary"><FilePlus2/>{grouped?t('松开后按文件类型切换模式','Drop to select a mode by file type'):!toolbox[tab].input.multiple?t('松开以更换文件','Drop to replace file'):t('松开以添加文件','Drop to add files')}</div>}
     </AppShell>
     <Toaster key={locale} position="bottom-center" theme={dark?'dark':'light'} richColors closeButton containerAriaLabel={t('通知','Notifications')} toastOptions={{closeButtonAriaLabel:t('关闭通知','Dismiss notification')}}/>
   </div>

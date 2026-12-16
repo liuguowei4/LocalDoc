@@ -54,12 +54,22 @@ test.describe('English browser', () => {
 
   test('English mobile pages fit a narrow screen and keep the language switch accessible', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 })
-    for (const [tab, title] of Object.entries({
-      pdf: 'PDF Merge & Split', images: 'Image Compressor', redact: 'Smart Redaction', compress: 'PDF Compressor', toImages:'PDF to Images', toPdf:'Images to PDF',
-      watermark:'Watermark', ocr:'Extract Text (OCR)', history: 'History',
-    })) {
+    const routes = [
+      ['pdf', 'PDF Merge & Split'],
+      ['images', 'Image & PDF Compressor', 'Image compression'],
+      ['compress', 'Image & PDF Compressor', 'PDF compression'],
+      ['convert', 'Image & PDF Converter', 'Images to PDF'],
+      ['toImages', 'Image & PDF Converter', 'PDF to Images'],
+      ['toPdf', 'Image & PDF Converter', 'Images to PDF'],
+      ['redact', 'Smart Redaction'],
+      ['watermark', 'Watermark'],
+      ['ocr', 'Extract Text (OCR)'],
+      ['history', 'History'],
+    ]
+    for (const [tab, title, mode] of routes) {
       await page.goto('/#' + tab)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+      if (mode) await expect(page.getByRole('button',{name:mode,exact:true})).toHaveAttribute('aria-pressed','true')
       await expect(page.locator('.language-switch')).toBeInViewport()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
     }
@@ -99,13 +109,13 @@ test.describe('Chinese browser', () => {
 
     await page.getByRole('navigation').getByRole('button', { name: 'History' }).click()
     await page.getByRole('searchbox', { name: 'Search by file name' }).fill('LocalDoc')
-    await page.getByRole('combobox', { name: 'Filter by tool' }).selectOption('images')
+    await page.getByRole('combobox', { name: 'Filter by tool' }).selectOption('compress')
     const details = page.getByRole('main').getByRole('paragraph')
     await expect(details.filter({ hasText: name })).toHaveText(name)
     await expect(details.filter({ hasText: /Image Compressor ·/ })).toBeVisible()
     await page.locator('.language-switch').click()
     await expect(page.getByRole('searchbox', { name: '搜索文件名' })).toHaveValue('LocalDoc')
-    await expect(page.getByRole('combobox', { name: '按工具筛选' })).toHaveValue('images')
+    await expect(page.getByRole('combobox', { name: '按工具筛选' })).toHaveValue('compress')
     await expect(details.filter({ hasText: name })).toHaveText(name)
     await expect(details.filter({ hasText: /图片压缩与转换 ·/ })).toBeVisible()
   })

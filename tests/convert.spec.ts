@@ -50,14 +50,22 @@ test('图片排版、调整页序、旋转与追加后导出的 PDF 可转回图
   expect(pdf.getPages().map(p => p.getSize())).toEqual([
     { width: 150, height: 75 }, { width: 90, height: 60 }, { width: 60, height: 60 },
   ])
-  await page.goto('/#toImages')
-  await expect(page.getByRole('heading', { name: 'PDF 转图片', exact: true })).toBeVisible()
+  await button('PDF 转图片').click()
+  await expect(page.getByRole('heading', { level:1 })).toHaveText('图片与 PDF 互转')
+  await expect(button('PDF 转图片')).toHaveAttribute('aria-pressed', 'true')
   await picker.setInputFiles({ name, buffer: data, mimeType: 'application/pdf' })
   const png = PNG.sync.read((await download(page, '下载当前页')).data)
   expect([png.width, png.height]).toEqual([300, 150])
   const pixel = (y: number) => Array.from(png.data.subarray(4 * (300 * y + 130), 4 * (300 * y + 130) + 4)) as number[]
   expect(pixel(20)[1]).toBeLessThan(50)
   expect(Math.min(...pixel(130))).toBeGreaterThan(248)
+  await button('图片转 PDF').click()
+  await expect(page.getByRole('combobox', { name: '页面尺寸' })).toHaveValue('image')
+  await expect(page.getByRole('combobox', { name: '页边距' })).toHaveValue('0')
+  await expect(page.getByRole('article')).toHaveCount(3)
+  await expect(first.locator('img')).toHaveAttribute('alt', 'tall.png')
+  await button('PDF 转图片').click()
+  await expect(button('下载当前页')).toBeEnabled()
 })
 
 test('PDF 转图片，错误恢复、旋转、页码范围、PNG 与 JPG、历史记录', async ({ page }) => {

@@ -26,7 +26,7 @@ test('生产版断网重载后可打开 PDF、识别图片、打包下载', asyn
   })
   await page.locator('input[type=file]').setInputFiles({name:'offline.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')})
   await expect(page.getByRole('button',{name:/移除手机号码遮罩/})).toHaveCount(1,{timeout:30000})
-  await page.getByRole('navigation').getByText('图片压缩与转换').click()
+  await page.getByRole('navigation').getByText('图片与 PDF 压缩').click()
   await page.getByText('试用示例').click()
   await expect(page.getByText('已处理 3 / 3')).toBeVisible()
   const file=page.waitForEvent('download')

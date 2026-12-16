@@ -1,11 +1,54 @@
-import { FileStack, FileDown, FileImage, Files, Images, ScanText, ScanLine, Stamp, type LucideIcon } from 'lucide-react'
-import { titles, toolKeys, type Tool } from '@/lib/history'
+import { ArrowLeftRight, FileStack, FileDown, FileImage, Files, Images, Minimize2, ScanText, ScanLine, Stamp, type LucideIcon } from 'lucide-react'
+import { titles, type Tool } from '@/lib/history'
 import { t } from '@/lib/i18n'
 
 export const toolIcons = {
   pdf: FileStack, compress: FileDown, toImages: FileImage, toPdf: Files,
   images: Images, ocr: ScanText, redact: ScanLine, watermark: Stamp,
 } satisfies Record<Tool, LucideIcon>
+
+// Tool keys stay stable for bookmarks, open editors and IndexedDB records.
+// Only sections are exposed as top-level navigation and search results.
+export const sections = ['pdf','convert','compress','ocr','redact','watermark'] as const
+export type Section = typeof sections[number]
+export const sectionModes = {
+  pdf:['pdf'], convert:['toPdf','toImages'], compress:['images','compress'],
+  ocr:['ocr'], redact:['redact'], watermark:['watermark'],
+} as const satisfies Record<Section, readonly Tool[]>
+
+export function sectionFor(tool: Tool): Section {
+  if (tool==='toImages'||tool==='toPdf') return 'convert'
+  if (tool==='images') return 'compress'
+  return tool
+}
+
+export function modeTitle(tool: Tool) {
+  if (tool==='images') return t('图片压缩','Image compression')
+  if (tool==='compress') return t('PDF 压缩','PDF compression')
+  return titles[tool]
+}
+
+export function sectionTitle(key: Section|'home'|'history') {
+  if (key==='convert') return t('图片与 PDF 互转','Image & PDF Converter')
+  if (key==='compress') return t('图片与 PDF 压缩','Image & PDF Compressor')
+  return titles[key]
+}
+
+export function sectionShort(key: Section) {
+  if (key==='convert') return t('多图合成 PDF，或将 PDF 逐页转为图片','Combine images into a PDF or save pages as images')
+  if (key==='compress') return t('按目标大小压缩，支持批量图片和 PDF','Compress photos or PDFs to a size limit')
+  return toolbox[key].short
+}
+
+export function sectionIcon(key: Section) {
+  if (key==='convert') return ArrowLeftRight
+  if (key==='compress') return Minimize2
+  return toolIcons[key]
+}
+
+export function preferredMode(section:Section, recent:Tool[]):Tool {
+  return recent.find(tool=>sectionFor(tool)===section) ?? sectionModes[section][0]
+}
 
 const pdfTypes = '.pdf,application/pdf'
 const imageTypes = '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp'
@@ -44,7 +87,7 @@ export const toolbox = {
     '合并 拆分 分割 旋转 提取页面 排序 删页 merge split combine organize pdf'),
   compress: tool(pdfFiles, ['按目标大小压缩 PDF', 'Fit a PDF to a size limit'],
     ['为每份 PDF 设定体积上限。多份文件默认合并，压缩前可调整页序和拆分范围。', 'Set a size limit per output PDF. Multiple inputs merge by default. Reorder or split pages before exporting.'],
-    '压缩 PDF 指定大小 体积 KB MB 减小 compress pdf reduce target size'),
+    'PDF压缩 压缩 PDF 指定大小 体积 KB MB 减小 compress pdf compression reduce target size'),
   toImages: tool({
     accept: pdfTypes, multiple: false,
     get heading() { return t('拖拽一个 PDF 到这里', 'Drop one PDF here') },
@@ -55,10 +98,10 @@ export const toolbox = {
     '导出 PDF转图片 PDF转JPG PDF转PNG PDF to images JPEG JPG PNG convert'),
   toPdf: tool(imageFiles, ['多张图片排成一份 PDF', 'Combine photos into one PDF'],
     ['按顺序排列图片，自定义纸张尺寸和边距，合成一份 PDF。','Arrange photos, choose a paper size and margins, and export one PDF.'],
-    '图片转PDF 照片 合并 图片合成 image to pdf jpg png jpeg webp photos convert'),
+    '图片转PDF 照片 合并 图片合成 image to pdf images to pdf jpg png jpeg webp photos convert'),
   images: tool(imageFiles,['指定体积，批量转换格式','Set a size limit or change format'],
     ['批量转换 JPG、PNG 和 WebP，按画质或指定大小压缩，拖动滑块对比。','Convert JPG, PNG and WebP in batches. Set quality or a target size and compare the results.'],
-    '图片压缩 指定大小 转换 体积 KB MB 照片 image compressor target size resize jpg jpeg png webp convert'),
+    '图片压缩 指定大小 转换 体积 KB MB 照片 image compressor image compression target size resize jpg jpeg png webp convert'),
   ocr: tool(oneDoc,['识别中英文，复制或导出 TXT','Copy text or export a TXT file'],
     ['从图片和 PDF 提取中英文，校对后复制或导出为纯文本。','Extract English and Chinese text from images or PDFs. Review, copy or download it as plain text.'],
     'OCR 扫描件 识别 复制 文字 TXT 图片转文字 PDF转文字 extract text scan english chinese'),
@@ -75,12 +118,29 @@ export function accepts(tool: Tool|'home', file: Pick<File,'name'|'type'|'size'>
   return file.size > 0 && (allowed.includes(file.type.toLowerCase()) || allowed.includes('.'+file.name.split('.').pop()?.toLowerCase()))
 }
 
-export function matchingTools(query: string, files: File[] = []) {
-  const words = query.toLowerCase().trim().split(/\s+/)
-  return toolKeys.filter(key => {
-    const {input,keywords,short} = toolbox[key]
-    const label = [titles[key],keywords,short].join(' ').toLowerCase()
-    return (files.length <= 1 || input.multiple) && files.every(file=>accepts(key,file))
-      && words.every(word=>label.includes(word))
-  })
+export function modeForFiles(section: Section, files: File[]): Tool | undefined {
+  return sectionModes[section].find(key=>files.every(file=>accepts(key,file)))
+}
+
+export function matchingTools(query:string, files:File[] = [], recent:Tool[] = []):Tool[] {
+  const words = query.trim().toLowerCase().split(/\s+/)
+  const compact = words.join('')
+  const result:Tool[]=[]
+  for (const section of sections) {
+    if (files.length) {
+      const key = modeForFiles(section,files)
+      if(key && (files.length===1 || toolbox[key].input.multiple)) result.push(key)
+      continue
+    }
+    const modes:readonly Tool[] = sectionModes[section]
+    const preferred = preferredMode(section,recent)
+    const includes = (label:string)=>words.every(word=>label.toLowerCase().includes(word))
+    const matches = modes.filter(key=>includes([titles[key],modeTitle(key),toolbox[key].keywords,toolbox[key].short].join(' ')))
+    const phrases = modes.filter(key=>[titles[key],modeTitle(key),toolbox[key].keywords]
+      .some(name=>name.toLowerCase().replaceAll(' ','').includes(compact)))
+    if(phrases.length===1) result.push(phrases[0])
+    else if(matches.length===1) result.push(matches[0])
+    else if(matches.length || includes(sectionTitle(section)+' '+sectionShort(section))) result.push(preferred)
+  }
+  return result
 }

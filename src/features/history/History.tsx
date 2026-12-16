@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Clock3, Search, Trash2, X } from 'lucide-react'
 import { titles, type Entry, type Tool, removeTask, savedBytes } from '@/lib/history'
-import { toolIcons as icons } from '@/components/tools'
+import { sections, sectionFor, sectionTitle, toolIcons as icons } from '@/components/tools'
 import { formatBytes } from '@/lib/files'
 import { useI18n } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
@@ -35,7 +35,7 @@ export function History({entries, available, go}: {entries: Entry[];available: b
   const [query,setQuery] = useState('')
   const [filter,setFilter] = useState('')
   const searchLabel = t('搜索文件名', 'Search by file name')
-  const filtered = entries.filter(e => (!filter || e.tool === filter) && e.names.some(name=>name.toLowerCase().includes(query.trim().toLowerCase())))
+  const filtered = entries.filter(e => (!filter || sectionFor(e.tool) === filter) && e.names.some(name=>name.toLowerCase().includes(query.trim().toLowerCase())))
   return <section className="rounded-2xl border bg-card shadow-xs">
     <div className="flex flex-wrap gap-3 p-4 md:p-5">
       <label className="flex h-10 min-w-36 flex-1 items-center gap-2 rounded-lg border px-3 text-muted-foreground focus-within:border-primary">
@@ -43,7 +43,7 @@ export function History({entries, available, go}: {entries: Entry[];available: b
       </label>
       <select value={filter} aria-label={t('按工具筛选', 'Filter by tool')} onChange={e=>setFilter(e.target.value)} className="h-10 max-w-full rounded-lg border bg-card px-3 text-sm">
         <option value="">{t('全部工具', 'All tools')}</option>
-        {Object.keys(icons).map(tool=><option value={tool} key={tool}>{titles[tool as Tool]}</option>)}
+        {sections.map(key=><option value={key} key={key}>{sectionTitle(key)}</option>)}
       </select>
     </div>
     {!filtered.length && <div className="flex min-h-72 flex-col items-center justify-center gap-3 border-t p-6 text-center">

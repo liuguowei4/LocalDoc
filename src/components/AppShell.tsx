@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowRight, BadgeCheck, ChartNoAxesColumn, CircleHelp, History, LayoutGrid, Languages, Laptop, Menu, Moon, PanelLeft, Settings, ShieldCheck, Sun, X } from 'lucide-react'
-import { toolIcons } from './tools'
-import { getPreference, setPreference, titles, type Tool } from '@/lib/history'
+import { sections, sectionIcon, sectionTitle, type Section } from './tools'
+import { getPreference, setPreference } from '@/lib/history'
 import { useI18n } from '@/lib/i18n'
 import { version } from '../../package.json'
 import { formatBytes } from '@/lib/files'
@@ -10,9 +10,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dial
 import { Switch } from './ui/switch'
 import { GraphicPalette, Scenery } from './Artwork'
 
-export type Tab = Tool|'history'|'home'
+export type Tab = Section|'history'|'home'
 export type Theme = 'light'|'dark'|'system'
-const nav = { home: LayoutGrid, ...toolIcons }
+const nav = ['home', ...sections] as const
 
 export function AppShell({children, tab, go, saved, count, dark, theme, setTheme}: {
   children: ReactNode; tab:Tab; go:(tab:Tab)=>void; saved:number;count:number; dark:boolean; theme:Theme;setTheme:(theme:Theme)=>void
@@ -39,9 +39,12 @@ export function AppShell({children, tab, go, saved, count, dark, theme, setTheme
       <Button size="icon-sm" variant="ghost" className="ml-auto lg:hidden" onClick={()=>setMenu(false)} aria-label={t('关闭菜单','Close menu')}><X/></Button>
     </div>
     <nav aria-label={t('文档工具','Document tools')}>
-      {Object.entries(nav).map(([key,Icon])=><button key={key} onClick={()=>changeTab(key as Tab)} aria-current={tab===key?'page':undefined}>
-        <Icon/>{titles[key as Tab]}
-      </button>)}
+      {nav.map(key=>{
+        const Icon = key==='home' ? LayoutGrid : sectionIcon(key)
+        return <button key={key} onClick={()=>changeTab(key)} aria-current={tab===key?'page':undefined}>
+          <Icon/>{sectionTitle(key)}
+        </button>
+      })}
       <hr/>
       <button onClick={()=>changeTab('history')} aria-current={tab==='history'?'page':undefined}><History/>{t('历史记录','History')}</button>
     </nav>
@@ -109,7 +112,7 @@ export function AppShell({children, tab, go, saved, count, dark, theme, setTheme
             <p><b className="block text-foreground">{t('添加文件','Add files')}</b>{t('将文件拖到工作台，或按 Ctrl / ⌘ + O 选择。切换工具会保留当前工作，刷新或关闭页面会丢弃未导出的编辑。','Drop files into the workspace or press Ctrl / ⌘ + O. You can switch tools without losing edits. Reloading or closing the page discards unsaved work.')}</p>
             <p><b className="block text-foreground">{t('合并与拆分','Merge and split')}</b>{t('拖动页面调整顺序，按当前序号选择页码。扫描件可尝试压缩，含文字的 PDF 建议保留原始画质。','Drag pages into order. Use their new page numbers for ranges. Try compression on scans, or leave it off to preserve searchable text.')}</p>
             <p><b className="block text-foreground">{t('智能打码','Redaction')}</b>{t('自动检测可能遗漏内容，请逐页复核。敏感资料建议使用纯黑遮罩，原文件不会被覆盖。','Automatic detection may miss details. Review every page and use solid black for sensitive content. Your original stays unchanged.')}</p>
-            <p><b className="block text-foreground">{t('搜索与转换','Search and convert')}</b>{t('用 Ctrl / ⌘ + K 搜索工具。首页放入文件后可选择适用的工具。图片可合成一份 PDF，PDF 也可按页转成 JPG 或 PNG。','Press Ctrl / ⌘ + K to find a tool. Drop files on Home for compatible options. Combine images into a PDF or export PDF pages as JPG or PNG.')}</p>
+            <p><b className="block text-foreground">{t('搜索与切换','Find tools and switch modes')}</b>{t('按 Ctrl / ⌘ + K 搜索工具。互转和压缩工具会按文件类型自动切换，也可在顶部手动选择。请分批添加图片和 PDF。','Press Ctrl / ⌘ + K to search. The converter and compressor select a mode by file type. Switch manually at the top. Add images and PDFs in separate batches.')}</p>
             <p><b className="block text-foreground">{t('指定大小','Target size')}</b>{t('图片或 PDF 的大小上限按每个输出文件计算。压缩可能降低分辨率，请检查清晰度。','Size limits apply to each output image or PDF. Compression can reduce resolution, so check the result.')}</p>
             <p><b className="block text-foreground">{t('文字与水印','Text and watermarks')}</b>{t('识别结果可校对、复制或导出 TXT。用途水印不会遮盖敏感信息，分享前请确认需要打码的部分。','Review, copy or save recognized text. Watermarks leave details visible. Redact sensitive content before sharing.')}</p>
           </div>

@@ -23,7 +23,7 @@ test('三组内置示例可直接体验，同时保留各工具的编辑状态',
   await shot(3)
   await page.getByRole('button',{name:'马赛克'}).click()
   await shot(4)
-  await nav.getByText('图片压缩与转换').click()
+  await nav.getByText('图片与 PDF 压缩').click()
   await sample.click()
   await expect(page.getByText('已处理 3 / 3')).toBeVisible()
   await page.getByRole('slider',{name:'画质对比'}).press('ArrowLeft')
@@ -36,7 +36,7 @@ test('三组内置示例可直接体验，同时保留各工具的编辑状态',
   await page.setViewportSize({width:390,height:844})
   for(const key of ['pdf','images','redact']){
     await page.goto('/#'+key)
-    await expect(page.locator('h1')).toHaveText(({pdf:'PDF 合并与拆分',images:'图片压缩与转换',redact:'智能打码脱敏'} as Record<string,string>)[key])
+    await expect(page.locator('h1')).toHaveText(({pdf:'PDF 合并与拆分',images:'图片与 PDF 压缩',redact:'智能打码脱敏'} as Record<string,string>)[key])
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
     await page.screenshot({path:info.outputPath('phone-'+key+'.png'),fullPage:true})
   }

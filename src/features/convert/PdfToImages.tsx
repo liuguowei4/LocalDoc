@@ -10,14 +10,15 @@ import { outputStem, renderPage, selectPages, type ConvertProps, type Raster } f
 import { barClass, inputClass, panelClass, Quality, useBlobUrl, useExport } from './controls'
 
 type Picture = Awaited<ReturnType<typeof renderPage>>
+const defaults: Raster = { format: 'png', quality: 90, dpi: 144 }
 
-export default function PdfToImages({ files: [file], onAdd, onReset }: ConvertProps) {
+export default function PdfToImages({ files: [file], onAdd, onReset, onEdited }: ConvertProps & { onEdited: (edited: boolean) => void }) {
   useI18n()
   const [source, setSource] = useState<Source>()
   const [loadError, setLoadError] = useState<'locked' | 'unreadable'>()
   const [range, setRange] = useState('')
   const [position, setPosition] = useState(0)
-  const [raster, setRaster] = useState<Raster>({ format: 'png', quality: 90, dpi: 144 })
+  const [raster, setRaster] = useState<Raster>(defaults)
   const [preview, setPreview] = useState<{ index: number; raster: Raster; image?: Picture }>()
   const { busy, run, actions } = useExport('toImages')
   const pages = useMemo(() => selectPages(source?.count ?? 0, range), [source, range])
@@ -25,6 +26,9 @@ export default function PdfToImages({ files: [file], onAdd, onReset }: ConvertPr
   const ready = preview?.index === current && preview.raster === raster
   const image = ready ? preview.image : undefined
   const url = useBlobUrl(image?.blob)
+  const edited = busy || range.trim().length > 0 || position > 0 || raster.format !== defaults.format ||
+    raster.quality !== defaults.quality || raster.dpi !== defaults.dpi
+  useEffect(() => onEdited(edited), [edited, onEdited])
 
   useEffect(() => {
     const controller = new AbortController()

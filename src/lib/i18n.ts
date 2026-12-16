@@ -23,8 +23,8 @@ function syncLanguage() {
   document.documentElement.lang = t('zh-CN', 'en')
   const description = document.querySelector<HTMLMetaElement>('meta[name="description"]')
   if (description) description.content = t(
-    '开源免费的本地文档工具箱。离线合并、拆分和转换 PDF，按大小压缩图片和 PDF，识别文字、添加水印或遮盖敏感信息。',
-    'Free, open-source PDF and image tools. Merge, split, convert, compress, extract text, watermark and redact files offline.',
+    'LocalDoc 开源离线工具箱。合并与拆分 PDF、图片与 PDF 互转、按指定大小压缩、OCR 文字提取、智能打码和证件水印，文件不上传。',
+    'LocalDoc is a free, open-source offline toolkit. Merge and split PDFs, convert between images and PDFs, compress to a target size, extract text with OCR, redact and watermark. No uploads.',
   )
 }
 syncLanguage()

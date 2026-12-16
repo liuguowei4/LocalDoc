@@ -1,27 +1,29 @@
-## [下载便携版 · Download LocalDoc-Portable.zip](https://github.com/liuguowei4/LocalDoc/releases/download/v1.2.0/LocalDoc-Portable.zip)
+## [下载便携版 · Download LocalDoc-Portable.zip](https://github.com/liuguowei4/LocalDoc/releases/download/v1.3.0/LocalDoc-Portable.zip)
 
-**解压 ZIP → 双击 `LocalDoc.html` → 选一个工具 → 点「试用示例」。** 推荐新版桌面 Chrome 或 Edge。首次启动就能离线使用，PDF 引擎和中英文 OCR 语言包已内置。无需安装、账号或本地服务。
+**解压 ZIP，双击 `LocalDoc.html`，选择工具后点「试用示例」。** 推荐新版桌面 Chrome 或 Edge。PDF 引擎和中英文 OCR 语言包已内置，第一次打开就能离线用，无需安装、账号或本地服务。
 
-### v1.2.0 新功能
+### v1.3.0 更新
 
-- 在首页拖入文件即可查看适用工具。按 Ctrl / ⌘ + K 可以搜索，切换工具会保留本次编辑。
-- 多张图片可排序、旋转、设置纸张与边距再生成 PDF。PDF 可以按页转成 PNG 或 JPG，单张下载或打包导出。
-- 为每张图片或每份 PDF 指定体积上限，导出前核对实际大小。JPG 和 WebP 可能缩小尺寸，PDF 必要时转成图像，文字和链接会失效。请检查输出质量。
-- 给证件图片或多页 PDF 添加平铺水印，可标明用途和日期。水印只做标注，隐藏敏感信息请使用智能打码并逐页复核。
-- 从图片和 PDF 提取文字，校对后复制或导出 TXT。图文混排时可以切换到整份 OCR。
+首页从八个入口精简为六个，原有功能全部保留。现在只需选「互转」或「压缩」，拖入文件，LocalDoc 会按文件类型选择模式。
 
-**请下载下方的 `LocalDoc-Portable.zip`。** GitHub 自动生成的 Source code 供开发者使用。`.sha256` 是可选的校验文件。刷新、关闭或更换版本前，请先导出未保存的工作。
+- **图片与 PDF 互转**　拖入多张图片可排序、旋转并合成 PDF。拖入一份 PDF 则可选页，导出 JPG、PNG 或 ZIP。
+- **图片与 PDF 压缩**　图片可批量压缩、换格式和对比画质。PDF 可按目标大小压缩，多份 PDF 默认合并。请分批添加图片和 PDF。
+- **切换模式时保留进度**　点顶部按钮可随时切换，页码、边距和大小上限分别保留。替换已调整过转换设置的 PDF 前会先询问。
+- **更快找到工具**　中英文搜索可以直达具体模式，最近使用和历史筛选按六个工具归类。原有的工具书签继续可用。
 
-## What's new in v1.2.0
+请下载 **`LocalDoc-Portable.zip`**。GitHub 自动生成的 Source code 供开发者使用。[SHA-256 校验文件](https://github.com/liuguowei4/LocalDoc/releases/download/v1.3.0/LocalDoc-Portable.zip.sha256)可用于验证下载。刷新、关闭或升级前请先导出，分享脱敏文件前请逐页复核。
 
-**Extract `LocalDoc-Portable.zip`, double-click `LocalDoc.html` in a recent desktop Chrome or Edge browser, open a tool and select Try sample.** No installer, account or server is required. The PDF engine and English and Simplified Chinese OCR models are bundled for offline use from the first launch.
+## What's new in v1.3.0
 
-- Drop files on Home for compatible tools or press Ctrl / ⌘ + K to search.
-- Arrange photos on PDF pages or export selected PDF pages as PNG or JPG files.
-- Set a size limit per image or PDF. LocalDoc verifies the final size. Images may be downscaled and PDF compression may flatten text and links. Review the output.
-- Apply a repeating watermark with a purpose and optional date. To conceal private details, use Smart Redaction and review every page.
-- Extract, edit and copy text or download a TXT file. Use OCR all pages for mixed scans.
+**Extract the ZIP and open `LocalDoc.html` in a recent desktop version of Chrome or Edge.** Pick a tool and select **Try sample**. The PDF engine and English and Simplified Chinese OCR models are bundled, so you can start offline without an account, installer or server.
 
-Choose the portable ZIP below. GitHub’s source archives are for developers. The optional `.sha256` file lets you verify the download. Export your work before reloading, closing or upgrading.
+The home screen now has six tools. Choose the converter or compressor and drop your files. LocalDoc selects the mode by file type.
 
-[项目说明 / Documentation](https://github.com/liuguowei4/LocalDoc#english) · [反馈 / Issues](https://github.com/liuguowei4/LocalDoc/issues)
+- **Image & PDF Converter** — Arrange photos into one PDF or drop a single PDF and export selected pages as JPG, PNG or ZIP.
+- **Image & PDF Compressor** — Compress and compare images in batches or set a size limit for PDFs. Multiple PDFs merge by default. Add images and PDFs in separate batches.
+- **Switch modes without losing your place.** Each mode retains its files and settings for the current session. LocalDoc asks before replacing a PDF with customized conversion settings.
+- **Find the right mode faster.** Search in English or Chinese to open a specific mode. Recent tools and History use the new groups. Existing bookmarks still work.
+
+Choose **`LocalDoc-Portable.zip`** under Assets. The source archives are for developers. Use the optional SHA-256 file to verify your download. Export before reloading, closing or upgrading. Review every redacted page before sharing.
+
+[完整变更 / Full changelog](https://github.com/liuguowei4/LocalDoc/compare/v1.2.0...v1.3.0) · [说明 / Documentation](https://github.com/liuguowei4/LocalDoc#english) · [反馈 / Issues](https://github.com/liuguowei4/LocalDoc/issues)

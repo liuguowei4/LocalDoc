@@ -31,7 +31,8 @@ test('工作台、深色模式、文件拖放与历史偏好均在本机运行',
   await page.getByRole('button',{name:/设置/}).click()
   await page.getByLabel('记录处理历史').click()
   await page.keyboard.press('Escape')
-  await page.getByRole('navigation').getByText('图片压缩与转换').click()
+  await page.getByRole('navigation').getByText('图片与 PDF 压缩').click()
+  await expect(page.getByRole('button',{name:'图片压缩',exact:true})).toHaveAttribute('aria-pressed','true')
   await page.locator('.drop-zone').evaluate(async (el)=>{
     const canvas=document.createElement('canvas')
     const blob = await new Promise<Blob>(resolve=>canvas.toBlob(b=>resolve(b!)))
@@ -57,7 +58,7 @@ test('小屏导航可用，没有水平溢出', async ({page},testInfo)=>{
   await page.goto('/')
   await expect(page.getByText('选择文件',{exact:true})).toBeVisible()
   await page.screenshot({path:testInfo.outputPath('mobile.png')})
-  for(const name of ['智能打码脱敏','图片压缩与转换','历史记录','PDF 合并与拆分']){
+  for(const name of ['智能打码脱敏','图片与 PDF 压缩','图片与 PDF 互转','历史记录','PDF 合并与拆分']){
     await page.getByLabel('打开菜单').click()
     await page.getByRole('dialog').getByText(name).click()
     await expect(page.getByRole('heading',{name,exact:true})).toBeVisible()
