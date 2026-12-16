@@ -1,7 +1,9 @@
 import type { Tool } from '@/lib/history'
+import { toolIcons } from './tools'
 
 function ArtworkDefs() {
   return <defs>
+    <linearGradient id="shine" x2=".35" y2="1"><stop stopColor="#fff" stopOpacity=".38"/><stop offset="1" stopColor="#fff" stopOpacity="0"/></linearGradient>
     <linearGradient id="paper" x1=".25" x2=".7" y2="1"><stop stopColor="white"/><stop offset="1" stopColor="#F1F6FF"/></linearGradient>
     <linearGradient id="blue" x1=".1" x2=".35" y2="1"><stop stopColor="#73AEFF"/><stop offset=".55" stopColor="#4986FF"/><stop offset="1" stopColor="#2454EF"/></linearGradient>
     <linearGradient id="glass" x1="0" y1="0" x2=".33" y2="1"><stop stopColor="#BDDEFF"/><stop offset=".25" stopColor="#91BDFF"/><stop offset="1" stopColor="#4C88FF"/></linearGradient>
@@ -43,6 +45,23 @@ function Folder() {
 }
 
 export function MiniArt({tool}: {tool: Tool}) {
+  const Icon = toolIcons[tool]
+  const colors = { compress:['#ff9784','#f24762'],toImages:['#ffc971','#f6842b'],toPdf:['#8ba8ff','#4e57e9'],ocr:['#79d3f4','#0080d8'],watermark:['#f8a0c5','#da4895'] }
+  if(tool!=='pdf' && tool!=='images' && tool!=='redact'){
+    const [light,deep]=colors[tool]
+    return <svg className="mini-art shrink-0 overflow-visible" aria-hidden="true" viewBox="0 0 100 100">
+      <g transform="rotate(-12 42 54)" filter="url(#paperShadow)">
+        <rect x="12" y="11" width="60" height="72" rx="9" fill={light}/>
+        <rect x="13.5" y="12" width="57" height="68" rx="8" fill="url(#paper)"/>
+        <path d="M24 28h30M24 38h24M24 48h29M24 58h19" stroke={light} strokeWidth="4.2" strokeLinecap="round"/>
+      </g>
+      <g transform="rotate(8 62 58)" filter="url(#paperShadow)">
+        <rect x="33" y="28" width="59" height="59" rx="16" fill={deep}/>
+        <rect x="33" y="28" width="59" height="59" rx="16" fill="url(#shine)" stroke={light} strokeWidth="1.4"/>
+        <Icon x="43" y="38" size="39" color="#fff" strokeWidth={2.1}/>
+      </g>
+    </svg>
+  }
   return <svg viewBox="0 0 100 100" aria-hidden="true" className="mini-art shrink-0 overflow-visible">
     {tool === 'redact' ? <g>
       <g transform="rotate(-12 42 54)" filter="url(#paperShadow)">

@@ -9,6 +9,7 @@ test('生产版断网重载后可打开 PDF、识别图片、打包下载', asyn
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
   await context.setOffline(true)
   await page.reload()
+  await page.getByRole('navigation').getByText('PDF 合并与拆分').click()
   await page.getByText('试用示例').click()
   await expect(page.locator('article img')).toHaveCount(6)
   await page.getByRole('navigation').getByText('智能打码脱敏').click()
@@ -38,7 +39,7 @@ test('Vite 开发模式可使用 PDF Web Worker', async ({page})=>{
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',e=>{if(e.type()==='error') errors.push(e.text())})
-  await page.goto('http://127.0.0.1:24198/')
+  await page.goto('http://127.0.0.1:24198/#pdf')
   await page.getByText('试用示例').click()
   await expect(page.locator('article img')).toHaveCount(6,{timeout:20000})
   expect(page.workers().some(worker=>worker.url().includes('pdf.worker.ts'))).toBe(true)

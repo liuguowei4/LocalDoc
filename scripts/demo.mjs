@@ -1,12 +1,13 @@
-import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { createRequire } from 'node:module'
 
 const require=createRequire(import.meta.url)
 const {PNG}=require('pngjs')
 const {GIFEncoder,quantize,applyPalette}=require('gifenc')
-const files=readdirSync('test-results',{recursive:true})
-  .filter(f=>/^demo-\d\.png$/.test(basename(f))).sort()
+const captures=readdirSync('test-results',{recursive:true})
+const files=captures.filter(f=>/^demo-\d\.png$/.test(basename(f))).sort()
+const english=captures.find(f=>basename(f)==='demo-en.png')
 if(files.length!==6) throw new Error('Run npm run test:e2e before generating the preview.')
 const gif=GIFEncoder()
 for(const file of files){
@@ -18,3 +19,4 @@ for(const file of files){
 gif.finish()
 mkdirSync('docs',{recursive:true})
 writeFileSync('docs/demo.gif',gif.bytes())
+if(english)copyFileSync(join('test-results',english),'docs/demo-en.png')

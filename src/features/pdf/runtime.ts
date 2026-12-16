@@ -1,4 +1,5 @@
 import { getDocument, GlobalWorkerOptions, PDFWorker, type PDFDocumentProxy } from 'pdfjs-dist'
+import { fitBitmap } from '@/lib/sizeTarget'
 import type { Request } from './client'
 import { exportDocuments, type ReportProgress } from './export'
 import type { PageRef } from './pages'
@@ -71,7 +72,7 @@ export class PdfRuntime {
     }
   }
 
-  private async render(request: Request, ref: PageRef, purpose: 'thumb' | 'preview' | 'compress') {
+  private async render(request: Request, ref: PageRef, purpose: 'thumb' | 'preview' | 'compress', budget?: number, signal?: AbortSignal) {
     const doc = await this.load(request, ref.source)
     const page = await doc.getPage(ref.index + 1)
     const rotation = (page.rotate + ref.turn) % 360
@@ -84,7 +85,9 @@ export class PdfRuntime {
     canvas.height = Math.max(1, Math.ceil(viewport.height))
     try {
       await page.render({ canvas: canvas as HTMLCanvasElement, viewport, background: '#fff' }).promise
-      const blob = await jpeg(canvas, purpose === 'compress' ? 0.76 : 0.9)
+      const blob = budget === undefined
+        ? await jpeg(canvas, purpose === 'compress' ? 0.76 : 0.9)
+        : (await fitBitmap(canvas, canvas.width, canvas.height, 'image/jpeg', budget, 560, signal)).blob
       return { blob, width, height }
     } finally {
       page.cleanup()
@@ -92,15 +95,15 @@ export class PdfRuntime {
     }
   }
 
-  async run(request: Request, report: ReportProgress = () => {}) {
+  async run(request: Request, report: ReportProgress = () => {}, signal?: AbortSignal) {
     const { job, files } = request
     if (job.kind === 'inspect') return (await this.load(request, job.source)).numPages
     if (job.kind === 'thumbnail') return (await this.render(request, job.page, job.large ? 'preview' : 'thumb')).blob
-    const rasterize = async (ref: PageRef) => {
-      const { blob, width, height } = await this.render(request, ref, 'compress')
+    const rasterize = async (ref: PageRef, budget?: number) => {
+      const { blob, width, height } = await this.render(request, ref, 'compress', budget, signal)
       return { bytes: await blob.arrayBuffer(), width, height }
     }
-    return exportDocuments(job.groups, (i) => files[i], job.compress ? rasterize : undefined, report)
+    return exportDocuments(job.groups, (i) => files[i], job.compress ? rasterize : undefined, report, job.targetBytes, signal)
   }
 
   async dispose() {

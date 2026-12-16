@@ -28,7 +28,7 @@ export function buildJobs(files: File[], removed: Set<number>, settings: Setting
     let count = 1
     while (used.has(outputName.toLowerCase())) outputName = stem + ' (' + (++count) + ')' + extension
     used.add(outputName.toLowerCase())
-    const key = [id, settings.format, settings.quality].join(':')
+    const key = [id, settings.format, settings.quality, settings.targetBytes].join(':')
     jobs.push({ id, file, outputName, key, settings })
   })
   return jobs
@@ -37,7 +37,7 @@ export function buildJobs(files: File[], removed: Set<number>, settings: Setting
 async function processImage({ file, settings }: ImageJob, signal: AbortSignal): Promise<Converted> {
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' ||
       !OffscreenCanvas.prototype.convertToBlob || typeof createImageBitmap !== 'function') {
-    return encodeImage(file, settings)
+    return encodeImage(file, settings, signal)
   }
 
   const worker = new ImageWorker()
@@ -53,6 +53,7 @@ async function processImage({ file, settings }: ImageJob, signal: AbortSignal): 
 // while a settings change cancels obsolete work before starting the next batch.
 export class ImageBatch {
   private jobs: ImageJob[] = []
+  private paused = false
   private states = new Map<string, ImageState>()
   private running = new Map<string, AbortController>()
   private onChange: (states: Map<string, ImageState>) => void
@@ -61,11 +62,12 @@ export class ImageBatch {
     this.onChange = onChange
   }
 
-  sync(jobs: ImageJob[]) {
+  sync(jobs: ImageJob[], paused = false) {
     this.jobs = jobs
+    this.paused = paused
     const keep = new Set(jobs.map(job => job.key))
     for (const key of this.states.keys()) {
-      if (keep.has(key)) continue
+      if (keep.has(key) && !(paused && this.running.has(key))) continue
       this.running.get(key)?.abort()
       this.running.delete(key)
       this.states.delete(key)
@@ -88,7 +90,7 @@ export class ImageBatch {
   private fill() {
     const max = (navigator.hardwareConcurrency || 2) > 4 ? 2 : 1
     for (const job of this.jobs) {
-      if (this.running.size >= max) break
+      if (this.paused || this.running.size >= max) break
       if (this.states.has(job.key)) continue
       const controller = new AbortController()
       this.running.set(job.key, controller)

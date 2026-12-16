@@ -48,9 +48,9 @@ function SplitView({ file, result }: { file: File; result: Converted }) {
   )
 }
 
-type Props = { job: ImageJob; state?: ImageState; onRetry: () => void }
+type Props = { job: ImageJob; state?: ImageState; onRetry: () => void; paused?: boolean }
 
-export default function Comparison({ job, state, onRetry }: Props) {
+export default function Comparison({ job, state, onRetry, paused }: Props) {
   const { t } = useI18n()
   const result = state?.status === 'ready' ? state.result : undefined
   return (
@@ -69,6 +69,8 @@ export default function Comparison({ job, state, onRetry }: Props) {
               <span>{imageErrorMessage(state.reason)}</span>
               <Button variant="outline" size="sm" onClick={onRetry}><RotateCcw />{t('重试', 'Retry')}</Button>
             </>
+          ) : paused ? (
+            <span>{t('已暂停处理', 'Processing paused')}</span>
           ) : (
             <>
               <LoaderCircle className="size-6 animate-spin text-primary" />
@@ -77,12 +79,13 @@ export default function Comparison({ job, state, onRetry }: Props) {
           )}
         </div>
       )}
-      <div className="flex min-h-14 items-center gap-2 border-t px-4 text-xs text-muted-foreground">
+      <div className="flex min-h-14 flex-wrap items-center gap-2 border-t px-4 py-2 text-xs text-muted-foreground">
         <FileImage className="size-4 shrink-0" />
-        <span className="min-w-0 flex-1 truncate" title={job.outputName}>{job.outputName}</span>
+        <span className="min-w-20 flex-1 truncate" title={job.outputName}>{job.outputName}</span>
         {result && (
           <span className="shrink-0 tabular-nums">
             {result.originalKept && <span className="mr-2 text-primary">{t('保留原图', 'Original kept')}</span>}
+            {result.resized && <span className="mr-2 text-primary">{t('已缩小', 'Resized')}</span>}
             {result.width} × {result.height}
           </span>
         )}

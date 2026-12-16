@@ -2,8 +2,9 @@
   <img src="./public/favicon.svg" width="68" alt="LocalDoc" />
   <h1>LocalDoc</h1>
   <p><strong>🟢 100% Local & Offline · Zero Cloud Upload</strong><br/>100% 本地离线处理 · 文件不离开你的设备</p>
-  <p>开源、免费的本地文档工具箱，在浏览器里合并拆分 PDF、一键识别并遮盖敏感信息、批量压缩图片，替代日常使用的付费在线工具。</p>
+  <p>一个 HTML 文件，八个本地工具。离线合并拆分 PDF、图片与 PDF 互转、指定大小压缩、提取文字、加水印和脱敏。</p>
   <p>Open-Source Privacy-First Local PDF &amp; Document Toolkit — Free Alternative to Smallpdf &amp; Adobe Acrobat</p>
+  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.2.0">v1.2.0</a></strong> · Eight offline tools in one HTML file · English / 简体中文 · MIT</p>
   <h3><a href="https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip">⬇ 下载便携版 · Download LocalDoc</a></h3>
   <p>解压后双击 <code>LocalDoc.html</code>，无需安装。<br/>Extract the ZIP and open <code>LocalDoc.html</code>. No setup required.</p>
   <p><a href="https://github.com/liuguowei4/LocalDoc/releases/latest">版本说明 / Release notes</a> · <a href="#quick-start">快速启动</a> · <a href="#features">功能演示</a> · <a href="#compare">工具对比</a> · <a href="#english">English</a> · <a href="./LICENSE">MIT License</a></p>
@@ -22,7 +23,7 @@
 
 1. 下载 **[LocalDoc-Portable.zip](https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip)**。在 [Releases](https://github.com/liuguowei4/LocalDoc/releases/latest) 中请选择同名附件，GitHub 的 Source code 是源码包。
 2. 将 ZIP 解压到自己的文件夹，双击 **`LocalDoc.html`**。如果默认打开了文本编辑器，右键选择新版桌面 Chrome 或 Edge。
-3. 右上角可以切换 **English / 中文**。点击「试用示例」，第一次打开就能离线操作，无需安装 Node.js 或 Docker。
+3. 右上角可以切换 **English / 中文**。在首页选一个工具，点击「试用示例」。第一次打开就能离线操作，无需安装 Node.js 或 Docker。
 
 便携版将应用、字体、PDF 引擎和中英文 OCR 数据放在同一个 HTML 文件内。无需开启本地服务或修改浏览器的安全选项。**导出后再刷新或关闭**。部分浏览器对本地文件的存储有限制，移动 HTML、换浏览器或清理数据后可能看不到旧历史和语言偏好。
 
@@ -75,19 +76,32 @@ npm start
 
 运行 `npm run release`，可在 `releases/` 生成独立便携包、校验文件、源码包及供自托管的 `-web.zip`。只有自托管 Web 包需要用 Node.js 运行 `node scripts/serve.mjs`。随包提供的 `dist/index.html` 需要通过服务访问。
 
-用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查 PDF、OCR、图片、历史记录和语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签（如 `v1.1.0`）并通过检查后发布便携 ZIP 和校验文件。
+用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查 八个工具的样例导出、历史记录和语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签（如 `v1.2.0`）并通过检查后发布便携 ZIP 和校验文件。
 
 <a id="features"></a>
-## 四个日常场景
+## 八个本地工具
 
-工作台支持简体中文与英文，以及浅色、深色和跟随系统。首次打开根据浏览器选择语言，手动切换会保留当次编辑。便携版请从左侧导航进入，表中工具链接适用于本地服务。三个处理工具都提供「试用示例」，无需拿真实资料试手。
+工作台支持简体中文与英文，以及浅色、深色和跟随系统。首次打开根据浏览器选择语言，手动切换会保留当次编辑。将文件拖到首页，应用会按格式和文件数量推荐工具。按 `Ctrl / ⌘ + K` 搜索工具，方向键选择，回车打开。也可以点工具卡片，再点「试用示例」。表中链接适用于本地服务，便携版直接在应用内操作。
 
 | 想完成的事 | 怎么操作 | 结果 |
 | --- | --- | --- |
 | [整理几份 PDF](http://127.0.0.1:3000/#pdf) | 拖入多份文件，在缩略图网格里拖拽排序、预览、旋转、删页或撤销，再选择合并、按范围拆分或逐页拆分 | 单份 PDF 或多份 PDF 的 ZIP，扫描件可选压缩 |
+| [PDF 压缩](http://127.0.0.1:3000/#compress) | 选 100 KB、200 KB、500 KB、1 MB、2 MB 或自定上限，默认多份合并 | 按每份输出 PDF 校验，超限时提示调整 |
+| [PDF 转图片](http://127.0.0.1:3000/#toImages) | 选页、设 PNG 或 JPG，选择 72、108 或 144 dpi | 当前页图片或多页 ZIP |
+| [图片转 PDF](http://127.0.0.1:3000/#toPdf) | 拖动排序，旋转、删页或撤销，选原图尺寸、A4 或 Letter、方向和边距 | 一张图一页，JPG 编码，透明区域填白 |
+| [OCR 文字提取](http://127.0.0.1:3000/#ocr) | 读取图片或 PDF，逐页查看和校对，可切换整份 OCR | 复制文字或导出 UTF-8 TXT，不保留排版 |
+| [证件水印](http://127.0.0.1:3000/#watermark) | 选入职、租房、办理业务等用途或自定义文字，选填有效日期，调颜色、字号、角度、间距和不透明度 | 平铺水印，导出全部页面的扁平化 PDF 或当前页 PNG |
 | [给合同或截图脱敏](http://127.0.0.1:3000/#redact) | 每次打开一个 PDF 或图片。自动检测中国大陆手机号、18 位身份证号、邮箱、银行卡号和金额。逐项复核、手动补框，切换纯黑、马赛克或高斯模糊 | 全部页面扁平化为新 PDF，或把当前页导出为 PNG |
-| [批量压缩图片](http://127.0.0.1:3000/#images) | 一次拖入 20 张以上 JPG、PNG 或 WebP，选目标格式，调画质，用左右滑块对比细节 | 显示每张图和整批的体积变化与百分比，可单张下载或打包 ZIP |
+| [批量压缩图片](http://127.0.0.1:3000/#images) | 一次拖入 20 张以上 JPG、PNG 或 WebP，选目标格式，调画质或指定每张图片大小，用左右滑块对比细节 | 显示每张图和整批的体积变化与百分比，可单张下载或打包 ZIP |
 | [查找处理记录](http://127.0.0.1:3000/#history) | 按文件名搜索、按工具筛选，查看导出时间、体积变化和累计统计 | 可单条删除、全部清空，也可在「设置」中关闭后续记录 |
+
+### 需要卡在上传上限以内？
+
+在「PDF 压缩」或「图片压缩与转换」里启用「指定大小」，输入 1 KB 至 1024 MB 之间的目标。1 KB 按 1024 字节计算。每个输出文件单独核验，ZIP 外壳不计入。文件已经合规时可能保留原件，结果不一定接近上限。
+
+- JPG、WebP 会尝试不同画质，必要时缩小尺寸。PNG 保持尺寸，超限的图片不会打包。需要更小文件时可换用 JPG 或 WebP。
+- PDF 先尝试保留文字层，超限再将页面重绘成 JPG，可能失去可搜索文字和链接。仍超出目标会停止本次导出。请提高上限或分成几份。
+- 用途水印和日期只做可见标注，不会遮盖原文或自动让文件过期。OCR 默认优先读取已有文字层，图文混排可切到「整份 OCR」后复核。导出前请保存原件。
 
 **拆分例子**　拖动页面排好顺序，选「按范围拆分」，页码从当前网格的第 1 页算起。
 
@@ -116,7 +130,7 @@ npm start
 - **处理过程**　应用读取本地文件，在浏览器内执行 PDF 渲染、OCR、重编码和打包。识别引擎与语言包随应用提供，处理文件无需云端 API。可以查看 [资源准备脚本](./scripts/assets.mjs)与[本机静态服务](./scripts/serve.mjs)。
 - **离线使用**　便携版内置离线资源，直接从文件打开。生产版在回环地址或 HTTPS 上会尝试缓存应用静态资源，缓存完成后可断网刷新。浏览器可能清理缓存，开发模式不注册离线缓存。
 - **历史记录**　默认在当前浏览器的 IndexedDB 保存文件名、工具、时间及输入输出字节数，不写入原文件或 OCR 全文。偏好保存在 localStorage。共享设备上，建议先关闭记录并清空已有历史。关闭记录不会自动删除旧记录。
-- **节省统计**　按导出记录累加文件数，重复导出会重复计数。仅累计每次输出比输入少的字节数，图片打包不计 ZIP 外壳。拆分、删页也会改变统计值。
+- **节省统计**　按导出记录累加文件数，重复导出会重复计数。OCR 提取 TXT 不计节省体积。其他工具仅累计每次输出比输入少的字节数，图片打包不计 ZIP 外壳。拆分、删页也会改变统计值。
 
 ### 分享前请检查
 
@@ -151,6 +165,8 @@ Windows 默认使用已安装的 Chrome。其他平台请先运行 `npx playwrig
 
 - [ ] 基于 [Tauri v2 工程](./src-tauri/) 验证并发布 Windows `.exe` 和 macOS `.dmg` 安装包，完善签名和公证流程。
 - [x] 简体中文与英文界面，独立 HTML 离线便携版。
+- [x] 工具首页、图片与 PDF 互转、按大小压缩、证件水印和独立 OCR。
+- [ ] 文档隐私检查、元数据清理与批量脱敏。
 - [ ] 增加更多 OCR 语言包，支持按需选择语言。
 - [ ] 扩展 HEIC、AVIF 等图片格式，优先验证离线处理与色彩保真。
 
@@ -164,13 +180,13 @@ LocalDoc 使用 [MIT License](./LICENSE)，允许使用、修改、再分发和�
 
 ## English
 
-**Merge PDFs, redact a scanned contract and compress a batch of images without sending your files to the cloud.** LocalDoc runs in your browser, requires no account and imposes no daily quota. The interface and offline OCR both support English and Simplified Chinese.
+**Eight tools in one offline HTML file.** Merge and split PDFs, convert between PDFs and images, compress files to a size limit, extract text with OCR, watermark documents and redact sensitive details. LocalDoc runs in your browser without an account or a daily quota. The interface and offline OCR support English and Simplified Chinese.
 
 ### [Download the portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip)
 
 1. Download **LocalDoc-Portable.zip** from the [latest release](https://github.com/liuguowei4/LocalDoc/releases/latest). GitHub’s source archives are for developers.
 2. Extract the ZIP and double-click **`LocalDoc.html`**. Use a recent desktop version of Chrome or Edge. The app, PDF engine and OCR models are bundled, so the very first run can be offline.
-3. Select **Try sample**. The app follows your browser language initially. Switch between English and Chinese at the top right without losing edits.
+3. Open a tool from Home and select **Try sample**. The app follows your browser language initially. Switch between English and Chinese at the top right without losing edits.
 
 No installer, server, Node.js or Docker is required for this edition. Browser storage for local files can vary. Moving the file or changing browsers can affect access to saved preferences and history. Export your work before reloading or closing the page.
 
@@ -185,7 +201,7 @@ npm ci
 npm run dev
 ```
 
-Open [LocalDoc](http://127.0.0.1:3000/). Select **Try sample** to try the built-in examples without opening a personal file. For production, stop the dev server, run `npm run build` and then `npm start`.
+Open [LocalDoc](http://127.0.0.1:3000/). Select a tool and click **Try sample** to try the built-in examples without opening a personal file. For production, stop the dev server, run `npm run build` and then `npm start`.
 
 **Docker** uses one Nginx container. Build the image once, then reuse the second command to launch it on your computer.
 
@@ -199,11 +215,18 @@ docker run --rm -p 127.0.0.1:3000:80 localdoc:local
 | Workflow | Try it |
 | --- | --- |
 | PDF | Drag thumbnails to reorder, rotate or delete pages. Split `1-3,4+6` into two documents in a ZIP. Optional scan compression rasterizes pages and removes selectable text and links. |
+| PDF Compressor | Set a limit per output PDF. LocalDoc tries to retain text first, then rasterizes if needed. If any PDF still exceeds its limit, the export stops. |
+| PDF to Images | Pick pages, PNG or JPG, and 72, 108 or 144 dpi. Download a page or a ZIP. |
+| Images to PDF | Reorder and rotate images. Pick a page size, margins and JPEG quality. Transparent areas become white. |
+| Extract Text (OCR) | Review and edit each page, copy text or export UTF-8 TXT. PDFs use existing text when available. Choose OCR all pages for mixed content. |
+| Watermark | Repeat a purpose and optional date on a PDF or image. Adjust color, opacity, angle, size and spacing. The date is a visible label only. Export a flattened PDF or the current page as PNG. |
 | Redaction | Detect mainland Chinese mobile numbers, 18-character IDs, email addresses, payment card numbers and monetary amounts. Review suggested boxes, draw missing ones and choose black, mosaic or Gaussian blur. |
 | Images | Batch convert JPG, PNG and WebP. Compare the original and output with a slider, check byte savings, then download individual images or a ZIP. |
 | History | Search and delete local entries or disable future logging in **Settings**. Browser storage contains file names, tool names, timestamps and byte counts. It excludes the original files and OCR text. |
 
-**Check every page before sharing.** Detection can miss sensitive fields. All three styles overwrite the selected pixels before adding any texture. The exported PDF contains flattened images of all pages, with no original text layer or annotations. PNG export saves the current page. Unmarked content remains visible.
+Drop files on Home to see compatible tools, or use **Ctrl / ⌘ + K** to search. Size limits apply per image or PDF before ZIP packaging (1 KB = 1,024 bytes). JPG and WebP may be resized. PNG preserves dimensions, and oversized images are excluded. Review image quality before sharing.
+
+**Check every page before sharing.** A watermark does not conceal private information. Detection can miss sensitive fields. All three styles overwrite the selected pixels before adding any texture. The exported PDF contains flattened images of all pages, with no original text layer or annotations. PNG export saves the current page. Unmarked content remains visible.
 
 All processing assets ship with the application. The local server works without internet access once dependencies are installed. Production builds also cache static assets for offline reloads on localhost or HTTPS when browser storage permits. Refreshing discards unsaved edits.
 

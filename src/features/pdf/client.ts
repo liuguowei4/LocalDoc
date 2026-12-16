@@ -8,7 +8,7 @@ import type { PageRef } from './pages'
 export type Job =
   | { kind: 'inspect'; source: number }
   | { kind: 'thumbnail'; page: PageRef; large: boolean }
-  | { kind: 'export'; groups: PageRef[][]; compress: boolean }
+  | { kind: 'export'; groups: PageRef[][]; compress: boolean; targetBytes?: number }
 
 export interface Request {
   job: Job
@@ -62,8 +62,8 @@ export class PdfClient {
     return this.submit({ kind: 'thumbnail', page, large }, signal) as Promise<Blob>
   }
 
-  export(groups: PageRef[][], compress: boolean, report: ReportProgress) {
-    return this.submit({ kind: 'export', groups, compress }, undefined, report) as Promise<Blob>
+  export(groups: PageRef[][], compress: boolean, report: ReportProgress, targetBytes?: number, signal?: AbortSignal) {
+    return this.submit({ kind: 'export', groups, compress, targetBytes }, signal, report) as Promise<Blob>
   }
 
   dispose() {
@@ -97,7 +97,19 @@ export class PdfClient {
           workerUrl: new URL(pdfWorkerUrl, document.baseURI).href,
         }
         if (this.worker) {
+          // A canceled export must not retry on the main thread. Release its
+          // renderer immediately and let pending previews use a fresh worker.
+          const interrupt = () => {
+            if (this.closed) return
+            this.worker?.terminate()
+            this.stopRequest?.()
+            this.worker = createWorker()
+          }
+          const signal = task.job.kind === 'export' ? task.signal : undefined
+          signal?.addEventListener('abort', interrupt, { once: true })
           const reply = await this.runWorker(this.worker, request, task.report)
+            .finally(() => signal?.removeEventListener('abort', interrupt))
+          signal?.throwIfAborted()
           if (reply.kind === 'error') throw new Error(reply.message)
           if (reply.kind === 'result') {
             task.resolve(reply.value)
@@ -108,7 +120,7 @@ export class PdfClient {
         }
         if (this.closed) throw canceled()
         this.local ??= import('./runtime').then(({ PdfRuntime }) => new PdfRuntime())
-        task.resolve(await (await this.local).run(request, task.report))
+        task.resolve(await (await this.local).run(request, task.report, task.signal))
       } catch (error) {
         task.reject(error)
       } finally {

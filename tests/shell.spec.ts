@@ -8,7 +8,7 @@ test('工作台、深色模式、文件拖放与历史偏好均在本机运行',
     if(/^https?:/.test(req.url()) && !req.url().startsWith('http://127.0.0.1:24197/')) external.push(req.url())
   })
   await page.goto('/')
-  await expect(page.getByRole('heading',{name:'PDF 合并与拆分'})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'本地工作台'})).toBeVisible()
   await page.screenshot({path:testInfo.outputPath('desktop.png')})
   await page.getByLabel('切换深色模式').click()
   await page.reload()
@@ -18,6 +18,7 @@ test('工作台、深色模式、文件拖放与历史偏好均在本机运行',
   await page.getByRole('button',{name:/设置/}).click()
   await page.getByLabel('记录处理历史').click()
   await page.keyboard.press('Escape')
+  await page.getByRole('navigation').getByText('PDF 合并与拆分').click()
   await page.getByText('试用示例').click()
   await page.getByText('导出合并 PDF').waitFor()
   await page.waitForFunction(()=>document.querySelectorAll('main img[src^="blob:"]').length===6)
@@ -54,7 +55,7 @@ test('工作台、深色模式、文件拖放与历史偏好均在本机运行',
 test('小屏导航可用，没有水平溢出', async ({page},testInfo)=>{
   await page.setViewportSize({width:390,height:844})
   await page.goto('/')
-  await expect(page.getByText('选择 PDF 文件')).toBeVisible()
+  await expect(page.getByText('选择文件',{exact:true})).toBeVisible()
   await page.screenshot({path:testInfo.outputPath('mobile.png')})
   for(const name of ['智能打码脱敏','图片压缩与转换','历史记录','PDF 合并与拆分']){
     await page.getByLabel('打开菜单').click()

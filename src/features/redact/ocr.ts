@@ -40,11 +40,24 @@ function prepare(input: HTMLCanvasElement) {
   return canvas
 }
 
-export async function recognizePages(
+type Progress = (stage: ScanStage, percent: number) => void
+type Output =
+  | { kind: 'masks'; report: (page: number, masks: Mask[]) => void }
+  | { kind: 'text'; report: (page: number, text: string) => void }
+
+export function recognizePages(
   source: Source, queue: number[], signal: AbortSignal,
-  report: (page: number, masks: Mask[]) => void,
-  progress: (stage: ScanStage, percent: number) => void,
+  report: (page: number, masks: Mask[]) => void, progress: Progress,
 ) {
+  return runOcr(source, queue, signal, { kind: 'masks', report }, progress)
+}
+
+export async function runOcr(
+  source: Source, queue: number[], signal: AbortSignal,
+  output: Output, progress: Progress,
+) {
+  signal.throwIfAborted()
+  if (!queue.length) return
   let current = 0
   progress({ kind: 'load' }, 20)
   const update = (fraction: number) => progress(
@@ -81,9 +94,17 @@ export async function recognizePages(
       const { canvas } = await source.render(index)
       signal.throwIfAborted()
       const input = prepare(canvas)
-      const result = await Promise.race([worker.recognize(input, {}, { blocks: true }), failure])
-      const runs = wordRuns(result.data.blocks ?? [], input.width / canvas.width, input.height / canvas.height)
-      report(index, scanRuns(runs))
+      const result = await Promise.race([
+        worker.recognize(input, {}, output.kind === 'masks' ? { blocks: true } : { text: true }),
+        failure,
+      ])
+      signal.throwIfAborted()
+      if (output.kind === 'text') {
+        output.report(index, result.data.text.trim())
+      } else {
+        const runs = wordRuns(result.data.blocks ?? [], input.width / canvas.width, input.height / canvas.height)
+        output.report(index, scanRuns(runs))
+      }
     }
   } finally {
     signal.removeEventListener('abort', cancel)

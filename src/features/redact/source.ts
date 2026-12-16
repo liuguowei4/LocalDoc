@@ -13,6 +13,7 @@ export type Source = {
   count: number
   render: (index: number) => Promise<Page>
   inspect: (index: number) => Promise<{ runs: Run[]; needsOcr: boolean }>
+  readText?: (index: number) => Promise<string>
 }
 
 declare global {
@@ -76,6 +77,17 @@ async function openPdf(file: File, signal: AbortSignal): Promise<Source> {
   ])
   return {
     count: doc.numPages,
+    async readText(index) {
+      const page = await doc.getPage(index + 1)
+      try {
+        // Unlike redaction we only need the original line breaks, including
+        // those PDF.js puts on empty text items at the end of a line.
+        const { items } = await page.getTextContent()
+        return items.map(item => 'str' in item ? item.str + (item.hasEOL ? '\n' : '') : '').join('').trim()
+      } finally {
+        page.cleanup()
+      }
+    },
     async render(index) {
       const page = await doc.getPage(index + 1)
       const { viewport, widthPt, heightPt } = viewportFor(page)

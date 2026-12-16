@@ -11,6 +11,8 @@ test.describe('English browser', () => {
   test('language choice persists and PDF range validation updates without losing edits', async ({ page }) => {
     await page.goto('/')
     await expectLanguage(page, 'en')
+    await expect(page).toHaveTitle(/Home/)
+    await page.locator('main').getByRole('button',{name:/PDF Merge & Split/}).click()
     await expect(page).toHaveTitle(/PDF Merge & Split/)
     await page.getByRole('button', { name: 'Try sample' }).click()
     await expect(page.getByRole('button', { name: 'Export merged PDF' })).toBeEnabled()
@@ -33,10 +35,14 @@ test.describe('English browser', () => {
     await expect(page.getByRole('button', { name: '选择 PDF 文件' })).toBeVisible()
   })
 
-  test('redaction review keeps exclusions and the selected mask style', async ({ page }) => {
+  test('redaction review keeps exclusions and the selected mask style', async ({ page },info) => {
+    await page.setViewportSize({width:1380,height:988})
     await page.goto('/#redact')
     await page.getByRole('button', { name: 'Try sample' }).click()
     await expect(page.getByText('5 marked', { exact: true })).toBeVisible()
+    await page.getByRole('button',{name:'Zoom out',exact:true}).click()
+    await page.mouse.move(0,0)
+    await page.screenshot({path:info.outputPath('demo-en.png'),animations:'disabled'})
     await page.getByRole('checkbox', { name: /Email address/ }).uncheck()
     await page.getByRole('button', { name: 'Mosaic' }).click()
     await page.locator('.language-switch').click()
@@ -49,7 +55,8 @@ test.describe('English browser', () => {
   test('English mobile pages fit a narrow screen and keep the language switch accessible', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 })
     for (const [tab, title] of Object.entries({
-      pdf: 'PDF Merge & Split', images: 'Image Compressor', redact: 'Smart Redaction', history: 'History',
+      pdf: 'PDF Merge & Split', images: 'Image Compressor', redact: 'Smart Redaction', compress: 'PDF Compressor', toImages:'PDF to Images', toPdf:'Images to PDF',
+      watermark:'Watermark', ocr:'Extract Text (OCR)', history: 'History',
     })) {
       await page.goto('/#' + tab)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)

@@ -10,7 +10,7 @@
 
 ## 自动生成
 
-在仓库根目录安装好依赖和测试浏览器后运行以下命令。最后一步会用 6 张桌面测试截图**覆盖** `docs/demo.gif`，每帧停留 2.1 秒。如需保留手工录屏，先备份。
+在仓库根目录安装好依赖和测试浏览器后运行以下命令。最后一步会用 6 张桌面测试截图**覆盖** `docs/demo.gif`，每帧停留 2.1 秒，并更新 `docs/demo-en.png` 英文界面截图。如需保留手工录屏，先备份。
 
 ```sh
 npm run build
@@ -22,4 +22,4 @@ npm run demo
 
 Open the portable HTML or [Smart Redaction](http://127.0.0.1:3000/#redact) in a clean browser window. Switch to **English** in the top right, then click **Try sample**. Use only fictional data. Show the detected boxes, switch styles, draw a box and export. Hide notifications and personal file names. The English screenshot in `docs/demo-en.png` uses the sample agreement at 75% preview zoom.
 
-Replace `docs/demo.gif`, or save `docs/demo.png` and update the [README](../README.md) image path. Preview the result before committing. Keep raw captures under `docs/raw/`, excluded from Git and the source ZIP. The commands above regenerate the GIF from six test screenshots and **overwrite any custom GIF**.
+Replace `docs/demo.gif`, or save `docs/demo.png` and update the [README](../README.md) image path. Preview the result before committing. Keep raw captures under `docs/raw/`, excluded from Git and the source ZIP. The commands above regenerate the GIF from six test screenshots and refresh the English screenshot. **Back up any custom images first.**

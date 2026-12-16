@@ -1,7 +1,7 @@
 {
   "name": "localdoc",
-  "version": "1.1.0",
-  "description": "Open-Source Privacy-First Local PDF & Document Toolkit — Free Alternative to Smallpdf & Adobe Acrobat",
+  "version": "1.2.0",
+  "description": "Offline PDF and image toolkit for merging, splitting, conversion, size-limited compression, OCR, watermarking and redaction. No uploads.",
   "license": "MIT",
   "private": true,
   "type": "module",

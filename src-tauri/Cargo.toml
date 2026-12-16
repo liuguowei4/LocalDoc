@@ -1,9 +1,9 @@
 [package]
 name = "localdoc"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 license = "MIT"
-description = "Privacy-first offline document toolkit"
+description = "Offline PDF and image tools for conversion, compression, OCR, watermarking and redaction"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

@@ -5,9 +5,11 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { SizeTarget } from '@/components/SizeTarget'
 import { downloadBlob, formatBytes } from '@/lib/files'
 import { recordTask } from '@/lib/history'
 import { useI18n } from '@/lib/i18n'
+import { targetBytes, type SizeInput } from '@/lib/sizeTarget'
 import { cn } from '@/lib/utils'
 import { archiveImages } from './archive'
 import { buildJobs, ImageBatch, type ImageJob, type ImageState } from './batch'
@@ -105,25 +107,34 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
   const [format, setFormat] = useState<Format>('webp')
   const [quality, setQuality] = useState(80)
   const [appliedQuality, setAppliedQuality] = useState(80)
+  const [targeted, setTargeted] = useState(false)
+  const [limit, setLimit] = useState<SizeInput>({ amount: '200', unit: 'KB' })
+  const bytes = targetBytes(limit)
+  const [appliedBytes, setAppliedBytes] = useState(bytes)
+  const [paused, setPaused] = useState(false)
   const [removed, setRemoved] = useState(() => new Set<number>())
   const [selected, setSelected] = useState(0)
   const [states, setStates] = useState(() => new Map<string, ImageState>())
   const [batch] = useState(() => new ImageBatch(setStates))
   const [zipping, setZipping] = useState(false)
   const zipController = useRef<AbortController | null>(null)
-  const adjusting = format !== 'png' && appliedQuality !== quality
+  const adjusting = targeted ? bytes !== appliedBytes : format !== 'png' && appliedQuality !== quality
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setAppliedQuality(quality), 250)
+    const timer = window.setTimeout(() => {
+      setAppliedQuality(quality)
+      if (bytes) setAppliedBytes(bytes)
+    }, 250)
     return () => window.clearTimeout(timer)
-  }, [quality])
+  }, [quality, bytes])
   const jobs = useMemo(() => buildJobs(files, removed, {
-    format, quality: format === 'png' ? 100 : appliedQuality,
-  }), [files, removed, format, appliedQuality])
+    format, quality: format === 'png' || targeted ? 100 : appliedQuality,
+    targetBytes: targeted ? appliedBytes : undefined,
+  }), [files, removed, format, appliedQuality, targeted, appliedBytes])
 
   useEffect(() => {
-    batch.sync(jobs)
-  }, [batch, jobs])
+    batch.sync(jobs, paused)
+  }, [batch, jobs, paused])
   useEffect(() => () => {
     batch.dispose()
     zipController.current?.abort()
@@ -163,7 +174,7 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
       if (!controller.signal.aborted) toast.error(imageErrorMessage(error instanceof ImageError ? error.code : 'archive'))
     } finally {
       if (!controller.signal.aborted) setZipping(false)
-      zipController.current = null
+      if (zipController.current === controller) zipController.current = null
     }
   }
 
@@ -183,7 +194,7 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
               ))}
             </div>
           </div>
-          <div className="flex min-h-9 flex-[1_1_185px] items-center gap-3 text-sm">
+          {(!targeted || format === 'png') && <div className="flex min-h-9 flex-[1_1_185px] items-center gap-3 text-sm">
             {format === 'png'
               ? <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400"><ShieldCheck className="size-4" />{t('无损压缩', 'Lossless compression')}</span>
               : (
@@ -195,25 +206,39 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
                   <output htmlFor="image-quality" className="w-10 font-semibold text-primary tabular-nums">{quality}%</output>
                 </>
               )}
-          </div>
+          </div>}
           <div className="ml-auto flex items-center gap-2">
             <Button disabled={zipping} variant="ghost" size="sm" onClick={onReset} className="text-muted-foreground"><Trash2 />{t('清空', 'Clear')}</Button>
             <Button disabled={zipping} variant="outline" size="sm" onClick={onAdd}><Plus />{t('添加图片', 'Add images')}</Button>
           </div>
         </div>
+        <div className="mt-3 border-t pt-3">
+          <SizeTarget value={limit} onChange={setLimit} label={t('每张图片上限', 'Per image')}
+            enabled={targeted} onToggle={setTargeted} disabled={zipping} />
+        </div>
         <p className="mt-2.5 text-xs leading-5 text-muted-foreground">
-          {descriptions[format]}{t('同格式处理后若体积未减小，将保留原图。', ' When the format stays the same, we keep the original if the result is no smaller.')}
+          {descriptions[format]}{' '}
+          {targeted
+            ? (format === 'png'
+              ? t('不会缩小尺寸。超出上限的图片不参与下载。', 'Dimensions stay the same. Images over the limit are excluded.')
+              : t('同格式达标时保留原图。其他图片自动调整画质，必要时缩小尺寸。上限不含 ZIP 外壳。',
+                'Matching files under the limit stay unchanged. Others use adaptive quality and may be resized. ZIP overhead is excluded.'))
+            : t('同格式处理后若体积未减小，将保留原图。', 'When the format stays the same, we keep the original if the result is no smaller.')}
         </p>
       </section>
 
       <div className="image-workspace">
-        <Comparison job={current} state={states.get(current.key)} onRetry={() => batch.retry(current.key)} />
+        <Comparison job={current} state={states.get(current.key)} paused={paused}
+          onRetry={() => { setPaused(false); batch.retry(current.key) }} />
         <section aria-label={t('图片列表', 'Image list')} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card shadow-xs">
           <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
             <h2 className="text-sm font-semibold">{t('图片列表', 'Image list')} <span className="ml-1.5 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{jobs.length}</span></h2>
             <span role="status" className="text-xs text-muted-foreground tabular-nums">
-              {adjusting ? t('正在调整画质…', 'Adjusting quality…') : t('已处理 ', 'Processed ') + completed + ' / ' + jobs.length}
+              {adjusting ? (targeted ? t('请确认目标大小', 'Check size limit') : t('正在调整画质…', 'Adjusting quality…'))
+                : t('已处理 ', 'Processed ') + completed + ' / ' + jobs.length}
               {failures > 0 && <span className="ml-2 text-amber-600 dark:text-amber-400">{failures}{t(' 张失败', ' failed')}</span>}
+              {(paused || completed !== jobs.length) && <Button variant="ghost" size="xs" className="ml-1 text-primary"
+                onClick={() => setPaused(!paused)}>{paused ? t('继续', 'Resume') : t('暂停', 'Pause')}</Button>}
             </span>
           </div>
           <ul className="max-h-[min(44vh,24rem)] flex-1 space-y-1 overflow-y-auto p-2">
@@ -230,6 +255,8 @@ export default function ImageTool({ files, onAdd, onReset }: Props) {
             <Button className="w-full" onClick={downloadZip} disabled={zipping || adjusting || !ready.length || completed !== jobs.length}>
               {zipping ? <><LoaderCircle className="animate-spin" />{t('正在打包…', 'Creating ZIP…')}</> : <><FileArchive />{t('打包下载 ZIP', 'Download ZIP')}</>}
             </Button>
+            {zipping && <Button className="w-full" variant="ghost" size="sm"
+              onClick={() => { zipController.current?.abort(); setZipping(false) }}>{t('取消打包', 'Cancel ZIP')}</Button>}
             {failures > 0 && <p className="text-xs text-muted-foreground">{t('仅打包成功的图片。选中失败项可重试。', 'The ZIP includes only successful images. Select a failed image to retry.')}</p>}
           </div>
         </section>

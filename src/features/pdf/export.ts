@@ -50,12 +50,17 @@ async function copyPages(
 export async function exportDocuments(
   groups: PageRef[][],
   file: (source: number) => File,
-  rasterize: ((page: PageRef) => Promise<Raster>) | undefined,
+  rasterize: ((page: PageRef, budget?: number) => Promise<Raster>) | undefined,
   progress: ReportProgress,
+  targetBytes?: number,
+  signal?: AbortSignal,
 ): Promise<Blob> {
   const total = groups.reduce((sum, group) => sum + group.length, 0)
   let completed = 0
-  const advance = (n: number) => progress((completed += n), total)
+  const advance = (n: number) => {
+    signal?.throwIfAborted()
+    progress((completed += n), total)
+  }
   // Splitting a single file into hundreds of PDFs must not re-parse it for each page.
   const cache = new Map<number, PDFDocument>()
   const load = async (source: number) => {
@@ -71,21 +76,54 @@ export async function exportDocuments(
     parts.push(new Blob([blobPart(chunk)]))
   }) : undefined
 
-  for (const [index, group] of groups.entries()) {
+  const create = async () => {
     const output = await PDFDocument.create()
     output.setCreator('LocalDoc')
     output.setProducer('LocalDoc')
-    if (rasterize) {
-      for (const ref of group) {
-        const { bytes, width, height } = await rasterize(ref)
-        const image = await output.embedJpg(bytes)
-        output.addPage([width, height]).drawImage(image, { width, height })
-        advance(1)
+    return output
+  }
+  const encodeGroup = async (group: PageRef[]) => {
+    signal?.throwIfAborted()
+    if (!rasterize || targetBytes !== undefined) {
+      // Try to keep text, vector shapes and the original page resolution.
+      // Reusing a source is only safe for its entire unedited page sequence.
+      const source = group[0].source
+      if (targetBytes !== undefined && file(source).size <= targetBytes &&
+          group.every((p, i) => p.source === source && p.index === i && !p.turn) &&
+          (await load(source)).getPageCount() === group.length) {
+        advance(group.length)
+        return new Uint8Array(await file(source).arrayBuffer())
       }
-    } else {
-      await copyPages(output, group, load, advance)
+      const output = await create()
+      await copyPages(output, group, load, targetBytes === undefined ? advance : () => signal?.throwIfAborted())
+      const data = await output.save({ useObjectStreams: true })
+      if (!rasterize || targetBytes === undefined || data.length <= targetBytes) {
+        if (targetBytes !== undefined) advance(group.length)
+        return data
+      }
     }
-    const data = await output.save({ useObjectStreams: true })
+    const output = await create()
+    // Leave room for the PDF catalog, image descriptors and page streams.
+    // Unused JPEG bytes carry forward to the remaining pages. This estimate
+    // never decides eligibility: check the serialized PDF before shipping it.
+    let remaining = targetBytes === undefined ? undefined : targetBytes - 1024 - group.length * 460
+    for (const [i, ref] of group.entries()) {
+      signal?.throwIfAborted()
+      const budget = remaining === undefined ? undefined : Math.max(1, Math.floor(remaining / (group.length - i)))
+      const { bytes, width, height } = await rasterize(ref, budget)
+      if (remaining !== undefined) remaining -= bytes.byteLength
+      const image = await output.embedJpg(bytes)
+      output.addPage([width, height]).drawImage(image, { width, height })
+      advance(1)
+    }
+    return output.save({ useObjectStreams: true })
+  }
+  for (const [index, group] of groups.entries()) {
+    const data = await encodeGroup(group)
+    signal?.throwIfAborted()
+    if (targetBytes !== undefined && data.length > targetBytes) {
+      throw new Error(`PDF_TARGET_EXCEEDED:${index + 1}:${data.length}`)
+    }
     if (!zip) return new Blob([blobPart(data)], { type: 'application/pdf' })
     const suffix = String(index + 1).padStart(Math.max(2, String(groups.length).length), '0')
     const entry = new ZipPassThrough(`LocalDoc-${suffix}.pdf`)

@@ -3,14 +3,21 @@ import { toast } from 'sonner'
 import { useEffect, useState } from 'react'
 import { t } from './i18n'
 
-export type Tool = 'pdf' | 'redact' | 'images'
+export const toolKeys = ['pdf', 'compress', 'toImages', 'toPdf', 'images', 'ocr', 'redact', 'watermark'] as const
+export type Tool = typeof toolKeys[number]
 export type Task = { tool: Tool; names: string[]; inputBytes: number; outputBytes: number }
 export type Entry = Task & { id: number; created: number }
 interface HistoryDB extends DBSchema {
   tasks: { key: number; value: Omit<Entry,'id'> & { id?: number } }
 }
 export const titles = {
+  get home() { return t('工具首页', 'Home') },
   get pdf() { return t('PDF 合并与拆分', 'PDF Merge & Split') },
+  get compress() { return t('PDF 压缩', 'PDF Compressor') },
+  get toImages() { return t('PDF 转图片', 'PDF to Images') },
+  get toPdf() { return t('图片转 PDF', 'Images to PDF') },
+  get ocr() { return t('OCR 文字提取', 'Extract Text (OCR)') },
+  get watermark() { return t('证件水印', 'Watermark') },
   get redact() { return t('智能打码脱敏', 'Smart Redaction') },
   get images() { return t('图片压缩与转换', 'Image Compressor') },
   get history() { return t('历史记录', 'History') },
@@ -66,10 +73,14 @@ export async function readTasks() {
   return rows.reverse() as Entry[]
 }
 
+// Text extraction discards the document layout. It isn't a compressed copy.
+export function savedBytes(task: Task) {
+  return task.tool === 'ocr' ? 0 : Math.max(0, task.inputBytes - task.outputBytes)
+}
 export function summarize(entries: Entry[]) {
   return entries.reduce((sum, task) => ({
     count: sum.count + task.names.length,
-    saved: sum.saved + Math.max(0, task.inputBytes - task.outputBytes),
+    saved: sum.saved + savedBytes(task),
   }), {count: 0, saved: 0})
 }
 export function useHistory() {

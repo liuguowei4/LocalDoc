@@ -1,9 +1,9 @@
-import { t } from '@/lib/i18n'
 import type { Mask } from './detection'
-import { makeCanvas, type Page, type Source } from './source'
+import { makeCanvas, type Source } from './source'
+import { exportRaster, type Output } from './raster'
+export type { Output } from './raster'
 
 export type Style = 'black' | 'mosaic' | 'blur'
-export type Output = 'pdf' | 'png'
 
 // Both textures are independent of the original pixels. Blurring or pixelating
 // the actual data would leak information about the characters underneath.
@@ -63,43 +63,11 @@ export function paint(ctx: CanvasRenderingContext2D, masks: Mask[], style: Style
   ctx.restore()
 }
 
-async function flatten(page: Page, masks: Mask[], style: Style, mime: string) {
-  const { canvas } = page
-  const result = makeCanvas(canvas.width, canvas.height)
-  const ctx = result.getContext('2d')!
-  ctx.drawImage(canvas, 0, 0)
-  paint(ctx, masks, style)
-  try {
-    return await new Promise<Blob>((resolve, reject) => {
-      result.toBlob((blob) => blob ? resolve(blob) : reject(new Error(t('图片编码失败', 'Could not encode the image.'))), mime, 0.96)
-    })
-  } finally {
-    result.width = result.height = 1
-  }
-}
-
 export async function exportRedacted(
   source: Source, pageIndex: number, masks: Mask[][], style: Style, format: Output,
   progress: (completed: number) => void, signal: AbortSignal,
 ): Promise<Blob> {
-  if (format === 'png') {
-    const page = await source.render(pageIndex)
-    return flatten(page, masks[pageIndex] ?? [], style, 'image/png')
-  }
-  // Build a completely new PDF, never copying input pages, text, annotations or metadata.
-  const { PDFDocument } = await import('pdf-lib')
-  const pdf = await PDFDocument.create()
-  pdf.setCreator('LocalDoc')
-  pdf.setProducer('LocalDoc')
-  for (let i = 0; i < source.count; i++) {
-    signal.throwIfAborted()
-    const page = await source.render(i)
-    const jpg = await flatten(page, masks[i] ?? [], style, 'image/jpeg')
-    const raster = await pdf.embedJpg(await jpg.arrayBuffer())
-    const { widthPt: width, heightPt: height } = page
-    pdf.addPage([width, height]).drawImage(raster, { width, height })
-    progress(i + 1)
-  }
-  const bytes = await pdf.save()
-  return new Blob([new Uint8Array(bytes)], { type: 'application/pdf' })
+  return exportRaster(source, pageIndex, format, (ctx, index) => {
+    paint(ctx, masks[index] ?? [], style)
+  }, progress, signal)
 }

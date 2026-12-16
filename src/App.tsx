@@ -2,22 +2,32 @@ import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode 
 import { FilePlus2, LoaderCircle, PlayCircle } from 'lucide-react'
 import { toast, Toaster } from 'sonner'
 import { AppShell, type Tab, type Theme } from '@/components/AppShell'
-import { DropZone, toolbox } from '@/components/DropZone'
+import { DropZone } from '@/components/DropZone'
+import { Home, ToolPicker } from '@/components/Home'
+import { accepts, allTypes, toolbox } from '@/components/tools'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { ClearHistory, History } from '@/features/history/History'
 import { t, useI18n } from '@/lib/i18n'
 import { formatBytes } from '@/lib/files'
-import { getPreference, setPreference, titles, useHistory, type Tool } from '@/lib/history'
+import { getPreference, setPreference, titles, toolKeys, useHistory, type Tool } from '@/lib/history'
 
+const PdfTool = lazy(()=>import('@/features/pdf/PdfTool'))
 const tools = {
-  pdf: lazy(()=>import('@/features/pdf/PdfTool')),
+  pdf: PdfTool, compress: PdfTool,
+  toPdf: lazy(()=>import('@/features/convert/ImagesToPdf')),
+  toImages: lazy(()=>import('@/features/convert/PdfToImages')),
+  watermark: lazy(()=>import('@/features/watermark/WatermarkTool')),
+  ocr: lazy(()=>import('@/features/ocr/OcrTool')),
   redact: lazy(()=>import('@/features/redact/RedactTool')),
   images: lazy(()=>import('@/features/images/ImageTool')),
 }
-const keys = Object.keys(tools) as Tool[]
+function perTool<T>(create:()=>T) {
+  return Object.fromEntries(toolKeys.map(key=>[key,create()])) as Record<Tool,T>
+}
 const tabFromHash = (): Tab => {
   const key = location.hash.slice(1)
-  return keys.includes(key as Tool) || key==='history' ? key as Tab : 'pdf'
+  return toolKeys.includes(key as Tool) || key==='history' ? key as Tab : 'home'
 }
 
 class ToolBoundary extends Component<{children:ReactNode;reset:()=>void}> {
@@ -35,18 +45,24 @@ class ToolBoundary extends Component<{children:ReactNode;reset:()=>void}> {
 export default function App() {
   const { locale } = useI18n()
   const [tab,setTab] = useState(tabFromHash)
-  const [files, setFiles] = useState<Record<Tool, File[]>>({pdf:[],redact:[],images:[]})
-  const [redactVersion,replace] = useState(0)
+  const [files, setFiles] = useState(()=>perTool<File[]>(()=>[]))
+  const [picker,showPicker] = useState<File[]>()
+  const [replacement,confirmReplace] = useState<{tool:Tool;incoming:File[]}>()
+  const edited = useRef(perTool(()=>false))
+  const [recency,touch] = useState<Tool[]>([])
   const [dragging,drag] = useState(false)
   const [example,load] = useState(false)
-  const revision = useRef({pdf:0,redact:0,images:0})
+  const revision = useRef(perTool(()=>0))
   const [theme, changeTheme] = useState<Theme>(()=>getPreference('theme','light') as Theme)
   const [prefersDark,prefer] = useState(()=>matchMedia('(prefers-color-scheme: dark)').matches)
   const dark = theme === 'dark' || (theme==='system' && prefersDark)
   const input = useRef<HTMLInputElement>(null)
   const {entries,count,saved,available} = useHistory()
   const isHistory = tab==='history'
-  const busy = !isHistory && files[tab].length > 0
+  const isHome = tab==='home'
+  const active = recency.filter(key=>files[key].length>0)
+  const visit = (key:Tool)=>touch(previous=>[key,...previous.filter(item=>item!==key)])
+  const busy = !isHistory && !isHome && files[tab].length > 0
   const choose = ()=>input.current?.click()
   function go(key:Tab) {
     if(key === tab) return
@@ -59,7 +75,15 @@ export default function App() {
   useEffect(()=>{
     const media = matchMedia('(prefers-color-scheme: dark)')
     const update = ()=>prefer(media.matches)
-    const navigate = ()=>{setTab(tabFromHash());drag(false);window.scrollTo(0,0)}
+    const navigate = ()=>{
+      const next=tabFromHash()
+      if(next!=='home'&&next!=='history') visit(next)
+      setTab(next)
+      showPicker(undefined)
+      confirmReplace(undefined)
+      drag(false)
+      window.scrollTo(0,0)
+    }
     window.addEventListener('hashchange',navigate)
     media.addEventListener('change',update)
     return ()=>{
@@ -70,7 +94,11 @@ export default function App() {
   useEffect(()=>{
     document.title = titles[tab]+' · LocalDoc'
     function onKey(e:KeyboardEvent) {
-      if(!isHistory && (e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='o' && !document.querySelector('[role=dialog]')) {
+      if(!(e.ctrlKey||e.metaKey)||document.querySelector('[role=dialog]')) return
+      if(e.key.toLowerCase()==='k') {
+        e.preventDefault()
+        showPicker([])
+      } else if(!isHistory && e.key.toLowerCase()==='o') {
         e.preventDefault()
         choose()
       }
@@ -79,17 +107,36 @@ export default function App() {
     return ()=>window.removeEventListener('keydown',onKey)
   },[tab,isHistory,locale])
 
-  function add(key:Tool, incoming: File[]) {
-    const allowed = toolbox[key].accept.split(',')
-    const accepted = incoming.filter(f=>f.size>0 && (allowed.includes(f.type.toLowerCase()) || allowed.includes('.'+f.name.split('.').pop()?.toLowerCase())))
-    if (!accepted.length) return toast.error(t('文件为空或格式不支持，请重新选择','Choose a nonempty file in a supported format.'))
-    if (key==='redact' && accepted.length>1) return toast.error(t('智能打码每次处理一个文件，请单独添加','Choose one file at a time for redaction.'))
+  function add(key:Tool|'home', incoming: File[]) {
+    const accepted = incoming.filter(file=>accepts(key,file))
+    if (!accepted.length) {
+      toast.error(t('文件为空或格式不支持，请重新选择','Choose a nonempty file in a supported format.'))
+      return false
+    }
+    if (key!=='home' && !toolbox[key].input.multiple && accepted.length>1) {
+      toast.error(t('此工具每次处理一个文件，请单独添加','Choose one file at a time for this tool.'))
+      return false
+    }
     if(accepted.length<incoming.length) toast.warning(t('已跳过空文件或格式不支持的文件','Skipped empty or unsupported files.'))
+    if(key==='home') {
+      showPicker(accepted)
+      return false
+    }
+    if(!toolbox[key].input.multiple && edited.current[key]){
+      confirmReplace({tool:key,incoming:accepted})
+      return false
+    }
+    loadFiles(key,accepted)
+    return true
+  }
+  function loadFiles(key:Tool,accepted:File[]){
+    visit(key)
+    edited.current[key]=false
     revision.current[key]++
-    if(key==='redact') replace(v=>v+1)
-    setFiles(current=>({...current,[key]:key==='redact'?accepted:[...current[key],...accepted]}))
+    setFiles(current=>({...current,[key]:toolbox[key].input.multiple?[...current[key],...accepted]:accepted}))
   }
   function clear(key:Tool) {
+    edited.current[key]=false
     revision.current[key]++
     setFiles(current=>({...current,[key]:[]}))
     window.scrollTo(0,0)
@@ -110,10 +157,12 @@ export default function App() {
     onDrop={e=>{
       if(!e.dataTransfer.types.includes('Files')) return
       e.preventDefault();drag(false)
+      if(document.querySelector('[role=dialog]')) return
       if(!isHistory) add(tab,Array.from(e.dataTransfer.files))
       else toast.info(t('请先选择要使用的工具','Select a tool first.'))
     }}>
     <AppShell {...{tab,go,count,saved,dark,theme}} setTheme={v=>{changeTheme(v);setPreference('theme',v)}}>
+      {isHome ? <Home {...{go,choose,dragging,entries,count,saved,active}} search={()=>showPicker([])}/> :
       <div className="page-title">
         <div>
           <h1>{titles[tab]}</h1>
@@ -123,23 +172,45 @@ export default function App() {
           <Button variant="outline" className="try-button" disabled={example} onClick={()=>void tryExample(tab)}>
             {example?<LoaderCircle className="animate-spin"/>:<PlayCircle className="size-[17px]"/>}{t('试用示例','Try sample')}
           </Button>}
-      </div>
-      {!isHistory && <input type="file" className="hidden" ref={input} aria-label={t('添加本地文件','Add local files')} multiple={tab!=='redact'} accept={toolbox[tab].accept}
+      </div>}
+      {!isHistory && <input type="file" className="hidden" ref={input} aria-label={t('添加本地文件','Add local files')} multiple={isHome||toolbox[tab].input.multiple} accept={isHome?allTypes:toolbox[tab].input.accept}
         onChange={e=>{const selected=Array.from(e.target.files??[]);e.target.value='';if(selected.length)add(tab,selected)}}/>}
-      {isHistory ? <History {...{go,entries,available}}/> : !busy && <DropZone tool={tab} {...{choose,go,dragging}}/>}
-      {keys.map(key=>{
+      {isHistory ? <History {...{go,entries,available}}/> : !isHome && !busy && <DropZone tool={tab} {...{choose,go,dragging}}/>}
+      {picker&&<ToolPicker files={picker} active={active} onClose={()=>showPicker(undefined)} onChoose={key=>{
+        showPicker(undefined)
+        if(!picker.length||add(key,picker)) go(key)
+      }}/>}
+      <Dialog open={!!replacement} onOpenChange={open=>{if(!open)confirmReplace(undefined)}}>
+        <DialogContent>
+          <DialogTitle className="pr-6 text-lg font-semibold">{t('替换已编辑的文件？','Replace the edited file?')}</DialogTitle>
+          <DialogDescription className="text-muted-foreground">
+            {t('更换文件会丢弃当前工作台中的修改。请先导出需要保留的内容。','Replacing the file discards your edits in this tool. Export anything you want to keep first.')}
+          </DialogDescription>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={()=>confirmReplace(undefined)}>{t('取消','Cancel')}</Button>
+            <Button onClick={()=>{
+              if(!replacement)return
+              loadFiles(replacement.tool,replacement.incoming)
+              go(replacement.tool)
+              confirmReplace(undefined)
+            }}>{t('确认替换','Replace file')}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      {toolKeys.map(key=>{
         if(!files[key].length) return null
         const View = tools[key]
         const reset = ()=>clear(key)
-        return <div key={key==='redact'?key+redactVersion:key} hidden={key!==tab}>
+        return <div key={toolbox[key].input.multiple?key:key+revision.current[key]} hidden={key!==tab}>
           <ToolBoundary reset={reset}>
             <Suspense fallback={<p className="flex items-center justify-center gap-2 py-28 text-muted-foreground"><LoaderCircle className="animate-spin"/>{t('正在打开工具…','Opening tool…')}</p>}>
-              <View files={files[key]} onAdd={choose} onReset={reset}/>
+              <View files={files[key]} onAdd={choose} onReset={reset} initialTarget={key==='compress'}
+                onEdited={(value:boolean)=>{edited.current[key]=value}}/>
             </Suspense>
           </ToolBoundary>
         </div>
       })}
-      {dragging&&busy&&<div className="pointer-events-none fixed inset-4 z-40 flex items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary bg-card/90 text-xl font-semibold text-primary"><FilePlus2/>{tab==='redact'?t('松开以更换文件','Drop to replace file'):t('松开以添加文件','Drop to add files')}</div>}
+      {dragging&&busy&&<div className="pointer-events-none fixed inset-4 z-40 flex items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary bg-card/90 text-xl font-semibold text-primary"><FilePlus2/>{!toolbox[tab].input.multiple?t('松开以更换文件','Drop to replace file'):t('松开以添加文件','Drop to add files')}</div>}
     </AppShell>
     <Toaster key={locale} position="bottom-center" theme={dark?'dark':'light'} richColors closeButton containerAriaLabel={t('通知','Notifications')} toastOptions={{closeButtonAriaLabel:t('关闭通知','Dismiss notification')}}/>
   </div>

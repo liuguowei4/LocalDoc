@@ -29,14 +29,14 @@ const portable = {
   'START.txt': strToU8(`LocalDoc ${version}
 
 1. 解压整个 ZIP，双击 LocalDoc.html。
-2. 推荐用近期版本的桌面 Chrome 或 Edge 打开。点「试用示例」即可体验。
+2. 推荐用近期版本的桌面 Chrome 或 Edge 打开。选择任一工具，点「试用示例」即可体验。
 3. 右上角可切换中英文。关闭或刷新前请先导出，分享脱敏文件前请逐页复核。
 
 无需安装、启动服务或连接网络。若系统默认用编辑器打开，请右键选择浏览器。
 历史记录可能包含文件名。在共享设备上，可在设置中关闭记录并在历史页清空。
 
 1. Extract the ZIP and double-click LocalDoc.html.
-2. Use a recent desktop Chrome or Edge browser. Choose Try sample to explore.
+2. Use a recent desktop Chrome or Edge browser. Open a tool and choose Try sample.
 3. Switch languages at the top right. Export before closing or refreshing.
    Check every page of redacted documents before sharing.
 

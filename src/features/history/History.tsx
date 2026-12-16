@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Clock3, FileStack, Image, Search, ShieldCheck, Trash2, X } from 'lucide-react'
-import { titles, type Entry, type Tool, removeTask } from '@/lib/history'
+import { Clock3, Search, Trash2, X } from 'lucide-react'
+import { titles, type Entry, type Tool, removeTask, savedBytes } from '@/lib/history'
+import { toolIcons as icons } from '@/components/tools'
 import { formatBytes } from '@/lib/files'
 import { useI18n } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-
-const icons = {pdf: FileStack, redact: ShieldCheck, images: Image}
 
 export function ClearHistory() {
   const { t } = useI18n()
@@ -62,7 +61,7 @@ export function History({entries, available, go}: {entries: Entry[];available: b
     </div>}
     {filtered.map(row=>{
       const Icon = icons[row.tool]
-      const saved = row.inputBytes-row.outputBytes
+      const saved = savedBytes(row)
       return <div key={row.id} className="flex flex-wrap items-center gap-3 border-t p-4 md:gap-5 md:p-5">
         <Icon className="size-5 shrink-0 text-primary"/>
         <div className="min-w-0 flex-1 text-sm">

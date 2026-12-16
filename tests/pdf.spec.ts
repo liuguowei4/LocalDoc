@@ -25,7 +25,7 @@ async function zippedWidths(data: Buffer) {
 }
 
 test('PDF thumbnails, preview, mouse reorder, rotate, undo, delete and append survive merging', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#pdf')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const editor = page.getByRole('region', { name: 'PDF 页面整理' })
   const external: string[] = []
@@ -71,7 +71,7 @@ test('PDF thumbnails, preview, mouse reorder, rotate, undo, delete and append su
 })
 
 test('PDF split ranges, ZIP and recovery after malformed inputs', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#pdf')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const input = page.locator('input[type=file]')
   await input.setInputFiles({ name: 'broken.pdf', mimeType: 'application/pdf', buffer: Buffer.from('broken') })
@@ -97,7 +97,7 @@ test('PDF split ranges, ZIP and recovery after malformed inputs', async ({ page 
 })
 
 test('PDF compression reduces a scanned image and preserves its rotated dimensions', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#pdf')
   const scan = await page.evaluate(() => {
     const canvas = document.createElement('canvas')
     canvas.width = 600

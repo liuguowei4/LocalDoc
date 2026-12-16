@@ -11,6 +11,8 @@ const messages = {
   worker: ['图片处理线程中断，请重试', 'Image processing stopped. Try again.'],
   conversion: ['图片转换失败', 'Image conversion failed.'],
   processing: ['无法处理图片', 'Could not process this image.'],
+  target: ['图片仍超出上限，请增大目标大小。', 'The image is still too large. Raise the size limit.'],
+  pngTarget: ['无损 PNG 仍超出上限，请提高上限或改用 WebP、JPG。', 'Lossless PNG exceeds the limit. Raise it or try WebP or JPG.'],
   archiveLimit: ['超出标准 ZIP 容量，请分批下载', 'This batch exceeds the ZIP file limit. Download in smaller batches.'],
   archive: ['打包失败，请重试', 'Could not create the ZIP file. Try again.'],
 } as const

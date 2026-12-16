@@ -9,8 +9,9 @@ test('三组内置示例可直接体验，同时保留各工具的编辑状态',
   }
   const sample=page.getByRole('button',{name:'试用示例'})
   const nav=page.getByRole('navigation')
-  await sample.waitFor()
+  await page.getByRole('heading',{name:'本地工作台'}).waitFor()
   await shot(1)
+  await nav.getByText('PDF 合并与拆分').click()
   await sample.click()
   await expect(page.locator('article img')).toHaveCount(6)
   await page.getByRole('button',{name:'旋转第 1 页'}).click()

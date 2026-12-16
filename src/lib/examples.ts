@@ -38,22 +38,69 @@ async function picture(i: number) {
   return new File([blob],filename,{type:'image/png'})
 }
 
+async function sampleScan() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1350
+  canvas.height = 720
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.fillStyle = '#2153bd'
+  ctx.font = 'bold 70px Arial'
+  ctx.fillText('LOCALDOC',94,145)
+  ctx.fillRect(94,193,1160,5)
+  ctx.fillStyle = '#17233b'
+  ctx.font = '58px Arial'
+  ctx.fillText('Meeting notes',94,305)
+  ctx.fillText('13800138000',94,445)
+  ctx.fillText('hello@example.com',94,585)
+  const blob = await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject()))
+  return new File([blob],t('会议记录样例.png','Sample notes.png'),{type:'image/png'})
+}
+
 export async function makeExample(tool:Tool) {
-  if(tool==='images') return Promise.all([0,1,2].map(picture))
+  if(tool==='images'||tool==='toPdf') return Promise.all([0,1,2].map(picture))
+  if(tool==='ocr') return [await sampleScan()]
   const {PDFDocument, StandardFonts, rgb} = await import('pdf-lib')
-  const docs = tool==='pdf' ? [t('项目计划.pdf','Project plan.pdf'),t('设计提案.pdf','Design proposal.pdf')] : [t('服务合同样例.pdf','Sample agreement.pdf')]
+  if(tool==='compress'){
+    const pdf = await PDFDocument.create()
+    const png = await pdf.embedPng(await (await picture(0)).arrayBuffer())
+    pdf.addPage([720,480]).drawImage(png,{width:720,height:480})
+    return [new File([Uint8Array.from(await pdf.save())],t('风景画样例.pdf','Landscape.pdf'),{type:'application/pdf'})]
+  }
+  if(tool==='watermark'){
+    const pdf = await PDFDocument.create()
+    const page = pdf.addPage([720,440])
+    const ink = rgb(.09,.16,.34), blue = rgb(.18,.37,.94)
+    const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
+    page.drawRectangle({x:0,y:0,width:720,height:440,color:rgb(.95,.97,1)})
+    page.drawRectangle({x:0,y:343,width:720,height:97,color:ink})
+    page.drawText('LOCALDOC   /   MEMBER CARD',{x:36,y:379,size:24,color:rgb(1,1,1),font:bold})
+    page.drawText('DEMO',{x:598,y:379,size:24,color:rgb(.58,.8,1),font:bold})
+    page.drawRectangle({x:38,y:86,width:198,height:214,color:rgb(.84,.9,1)})
+    page.drawCircle({x:137,y:221,size:44,color:blue})
+    page.drawEllipse({x:137,y:125,xScale:76,yScale:39,color:blue})
+    page.drawText('Alex Example',{x:279,y:246,size:38,font:bold,color:ink})
+    page.drawText('CARD NO.     LD-00001',{x:280,y:182,size:20,color:ink})
+    page.drawText('LOCALDOC BOOK CLUB',{x:280,y:124,size:20,font:bold,color:blue})
+    page.drawText('FICTIONAL SAMPLE     /     NOT A VALID ID',{x:38,y:36,size:14,color:ink})
+    return [new File([Uint8Array.from(await pdf.save())],t('虚构会员卡.pdf','Sample membership card.pdf'),{type:'application/pdf'})]
+  }
+  const contract = tool==='redact'
+  const docs = contract ? [t('服务合同样例.pdf','Sample agreement.pdf')] : [t('项目计划.pdf','Project plan.pdf')]
+  if(tool==='pdf') docs.push(t('设计提案.pdf','Design proposal.pdf'))
   return Promise.all(docs.map(async(name,i)=>{
     const pdf = await PDFDocument.create()
     const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
     const text = await pdf.embedFont(StandardFonts.Helvetica)
     const ink = rgb(.09,.14,.26)
     const blue = i?rgb(.44,.32,.92):rgb(.17,.36,.95)
-    for(let j=0;j<(tool==='pdf'?3:1);j++){
+    for(let j=0;j<(contract?1:3);j++){
       const page = pdf.addPage([560,750])
       const draw = (s:string,y:number,size:number,heavy=false,color=ink)=>page.drawText(s,{x:48,y,size,color,font:heavy?bold:text})
       draw('LOCALDOC    /    DEMO',682,13,true,blue)
       page.drawLine({start:{x:48,y:653},end:{x:512,y:653},color:blue,thickness:2})
-      if(tool==='redact'){
+      if(contract){
         draw('Service Agreement',585,32,true)
         draw('Fictional billing details for a redaction preview',540,15)
         const fields = ['Mobile      13800138000','ID             11010119900101001X','Email        hello@example.com','Card         4111 1111 1111 1111','Total         $ 12,500.00']

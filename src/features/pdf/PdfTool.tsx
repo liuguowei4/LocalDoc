@@ -6,17 +6,20 @@ import { rectSortingStrategy, SortableContext, sortableKeyboardCoordinates } fro
 import { AlertCircle, Download, Files, LoaderCircle, Plus, Trash2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { SizeTarget } from '@/components/SizeTarget'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
 import { downloadBlob, formatBytes } from '@/lib/files'
 import { recordTask } from '@/lib/history'
 import { t as translate, useI18n } from '@/lib/i18n'
+import { targetBytes, type SizeInput } from '@/lib/sizeTarget'
 import { cn } from '@/lib/utils'
 import { PageCard, PdfPreview } from './PageCard'
 import { PdfClient } from './client'
 import { editPages, newPages, planExport, type ExportMode, type PageRef } from './pages'
 
 interface PdfToolProps {
+  initialTarget?: boolean
   files: File[]
   onAdd: () => void
   onReset: () => void
@@ -39,10 +42,10 @@ function totalSize(files: File[]) {
   return files.reduce((sum, file) => sum + file.size, 0)
 }
 
-export default function PdfTool({ files, onAdd, onReset }: PdfToolProps) {
+export default function PdfTool({ files, onAdd, onReset, initialTarget = false }: PdfToolProps) {
   const { t, locale } = useI18n()
   const modes = [
-    ['merge', t('合并导出', 'Merge')],
+    ['merge', initialTarget && files.length === 1 ? t('整份压缩', 'All pages') : t('合并导出', 'Merge')],
     ['ranges', t('按范围拆分', 'Split by range')],
     ['single', t('逐页拆分', 'Split by page')],
   ] as const
@@ -54,7 +57,13 @@ export default function PdfTool({ files, onAdd, onReset }: PdfToolProps) {
   const [preview, setPreview] = useState<PageRef>()
   const [mode, setMode] = useState<ExportMode>('merge')
   const [range, setRange] = useState('')
-  const [compress, setCompress] = useState(false)
+  const [compress, setCompress] = useState(initialTarget)
+  const [targeted, setTargeted] = useState(initialTarget)
+  const [limit, setLimit] = useState<SizeInput>({ amount: '1', unit: 'MB' })
+  const cap = compress && targeted ? targetBytes(limit) : undefined
+  const controller = useRef<AbortController | null>(null)
+  const [missed, setMissed] = useState<{ group: number; bytes: number }>()
+  const [result, setResult] = useState<{ input: number; output: number; count: number }>()
   const [progress, setProgress] = useState<{ completed: number; total: number }>()
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
@@ -65,7 +74,10 @@ export default function PdfTool({ files, onAdd, onReset }: PdfToolProps) {
   useEffect(() => {
     const instance = new PdfClient()
     setClient(instance)
-    return () => instance.dispose()
+    return () => {
+      instance.dispose()
+      controller.current?.abort()
+    }
   }, [])
 
   useEffect(() => {
@@ -89,8 +101,13 @@ export default function PdfTool({ files, onAdd, onReset }: PdfToolProps) {
   const exporting = progress !== undefined
   const loaded = files.slice(0, processed).filter((_, i) => !failed.some((f) => f.source === i))
   const { groups, error } = useMemo(() => planExport(pages, mode, range), [pages, mode, range, locale])
-  const ready = !!client && !error && !pending && !exporting
-  const exportLabel = mode === 'merge' ? t('导出合并 PDF', 'Export merged PDF')
+  useEffect(() => {
+    setMissed(undefined)
+    setResult(undefined)
+  }, [pages, mode, range, cap])
+  const ready = !!client && !error && !pending && !exporting && cap !== 0
+  const exportLabel = initialTarget && mode === 'merge' && loaded.length === 1 ? t('导出压缩 PDF', 'Export compressed PDF')
+    : mode === 'merge' ? t('导出合并 PDF', 'Export merged PDF')
     : groups.length > 1 ? t(`导出 ZIP (${groups.length})`, `Export ZIP (${groups.length})`)
     : t('导出拆分 PDF', 'Export split PDF')
   const progressLabel = !progress?.total ? t('正在导出…', 'Exporting…')
@@ -99,6 +116,10 @@ export default function PdfTool({ files, onAdd, onReset }: PdfToolProps) {
 
   async function handleExport() {
     if (!ready || !client) return
+    const active = new AbortController()
+    controller.current = active
+    setMissed(undefined)
+    setResult(undefined)
     setProgress({ completed: 0, total: 0 })
     try {
       const used = new Set(groups.flatMap((group) => group.map((page) => page.source)))
@@ -106,18 +127,25 @@ export default function PdfTool({ files, onAdd, onReset }: PdfToolProps) {
       const inputBytes = totalSize(originals)
       const blob = await client.export(groups, compress, (completed, total) => {
         setProgress({ completed, total })
-      })
-      if (client.closed) return
+      }, cap, active.signal)
+      if (client.closed || active.signal.aborted) return
       const base = originals.length === 1 ? originals[0].name.replace(/\.pdf$/i, '') : 'LocalDoc'
       const suffix = groups.length > 1 ? 'zip' : 'pdf'
-      const outputTitle = mode === 'merge' ? translate('合并', 'merged') : translate('拆分', 'split')
-      downloadBlob(blob, `${base}-${outputTitle}${compress ? translate('-压缩', '-compressed') : ''}.${suffix}`)
-      const result = compress ? `${formatBytes(inputBytes)} → ${formatBytes(blob.size)}` : formatBytes(blob.size)
-      toast.success(translate(`已导出 ${groups.length} 个 PDF · ${result}`, `Exported ${groups.length} ${groups.length === 1 ? 'PDF' : 'PDFs'} · ${result}`))
-      await recordTask({ tool: 'pdf', names: originals.map((file) => file.name), inputBytes, outputBytes: blob.size })
+      const outputTitle = mode === 'merge'
+        ? (initialTarget && originals.length === 1 ? '' : translate('-合并', '-merged'))
+        : translate('-拆分', '-split')
+      downloadBlob(blob, `${base}${outputTitle}${compress ? translate('-压缩', '-compressed') : ''}.${suffix}`)
+      if (cap) setResult({ input: inputBytes, output: blob.size, count: groups.length })
+      const size = compress ? `${formatBytes(inputBytes)} → ${formatBytes(blob.size)}` : formatBytes(blob.size)
+      toast.success(translate(`已导出 ${groups.length} 个 PDF · ${size}`, `Exported ${groups.length} ${groups.length === 1 ? 'PDF' : 'PDFs'} · ${size}`))
+      await recordTask({ tool: initialTarget ? 'compress' : 'pdf', names: originals.map((file) => file.name), inputBytes, outputBytes: blob.size })
     } catch (error) {
-      if (!client.closed) toast.error(explainError(isProtected(error), 'export'))
+      if (client.closed || active.signal.aborted) return
+      const miss = error instanceof Error && /^PDF_TARGET_EXCEEDED:(\d+):(\d+)$/.exec(error.message)
+      if (miss) setMissed({ group: Number(miss[1]), bytes: Number(miss[2]) })
+      else toast.error(explainError(isProtected(error), 'export'))
     } finally {
+      controller.current = null
       if (!client.closed) setProgress(undefined)
     }
   }
@@ -207,7 +235,8 @@ export default function PdfTool({ files, onAdd, onReset }: PdfToolProps) {
         </div>
       )}
       {!!pages.length && (
-        <div className="sticky bottom-3 z-20 space-y-3 rounded-2xl border bg-card p-4 shadow-[0_6px_28px_-8px_#1a315530]">
+        <div className={cn('bottom-3 z-20 space-y-3 rounded-2xl border bg-card p-4 shadow-[0_6px_28px_-8px_#1a315530]',
+          compress && targeted ? 'md:sticky' : 'sticky')}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div role="group" aria-label={t('导出方式', 'Export mode')} className="inline-flex max-w-full flex-wrap rounded-lg bg-muted p-1">
               {modes.map(([value, label]) => (
@@ -223,10 +252,13 @@ export default function PdfTool({ files, onAdd, onReset }: PdfToolProps) {
               ))}
             </div>
             <div className="flex flex-auto flex-wrap items-center justify-between gap-3 sm:justify-end sm:gap-5">
-              <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
+              {!initialTarget && <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap text-xs sm:text-sm">
                 <Switch aria-label={t('压缩 PDF', 'Compress PDF')} checked={compress} disabled={exporting} onCheckedChange={setCompress} />
                 {t('压缩 PDF', 'Compress PDF')}
-              </label>
+              </label>}
+              {exporting && <Button variant="outline" size="sm" onClick={() => controller.current?.abort()}>
+                {t('取消导出', 'Cancel export')}
+              </Button>}
               <Button onClick={handleExport} disabled={!ready} aria-live="polite" className="min-w-36 flex-auto px-3 text-xs sm:flex-none sm:px-4 sm:text-sm">
                 {exporting ? <><LoaderCircle className="animate-spin" />{progressLabel}</> : <><Download />{exportLabel}</>}
               </Button>
@@ -237,14 +269,14 @@ export default function PdfTool({ files, onAdd, onReset }: PdfToolProps) {
               <input
                 aria-label={t('页码范围', 'Page ranges')}
                 aria-invalid={!!range && !!error}
-                aria-describedby="pdf-range-help"
+                aria-describedby={initialTarget ? 'compress-range-help' : 'pdf-range-help'}
                 className="h-10 w-full rounded-lg border bg-background px-3 text-sm focus:ring-2 focus:ring-primary/40 sm:max-w-60"
                 placeholder={t('例如 1-3, 4-6', 'e.g. 1-3, 4-6')}
                 disabled={exporting}
                 onChange={(event) => setRange(event.target.value)}
                 value={range}
               />
-              <span id="pdf-range-help" className={cn('text-xs text-muted-foreground', range && error && 'text-destructive')}>
+              <span id={initialTarget ? 'compress-range-help' : 'pdf-range-help'} className={cn('text-xs text-muted-foreground', range && error && 'text-destructive')}>
                 {range && error ? error : t(
                   '按当前页序填写，用逗号分隔文件，用 + 合并不连续页。',
                   'Use the current page order. Separate files with commas and join pages with +.',
@@ -252,14 +284,33 @@ export default function PdfTool({ files, onAdd, onReset }: PdfToolProps) {
               </span>
             </div>
           )}
-          {compress && (
+          {compress && <>
+            <div className="border-t pt-3">
+              <SizeTarget enabled={targeted} onToggle={setTargeted} disabled={exporting}
+                value={limit} onChange={setLimit} label={t('每份 PDF 上限', 'Per PDF')} />
+            </div>
             <p className="text-xs leading-5 text-amber-800 dark:text-amber-300">
-              {t(
+              {targeted ? t(
+                '按每份 PDF 限制大小，不计 ZIP 外壳。优先保留原页面，超限时转为图片，文字将无法复制，链接会失效。请保留原件并检查清晰度。',
+                'The limit applies to each PDF, excluding ZIP overhead. Pages are preserved when possible. Larger files may become images and lose selectable text and links. Keep the original and check readability.',
+              ) : t(
                 '适合扫描件。压缩会将页面转为图片，文字将无法复制，链接会失效，部分文件可能变大。',
                 'Best for scans. Compression converts pages to images, so you lose selectable text and links. Some files may get larger.',
               )}
             </p>
-          )}
+            {missed && <p role="alert" className="text-sm font-medium text-destructive">
+              {t(
+                `第 ${missed.group} 份 PDF 压缩后为 ${formatBytes(missed.bytes, 2)}，仍超出上限，未导出。请提高上限或拆分为更多文件。`,
+                `PDF ${missed.group} is still over the limit at ${formatBytes(missed.bytes, 2)}. Nothing was exported. Raise the limit or split the document into smaller files.`,
+              )}
+            </p>}
+            {result && <p role="status" className="text-sm font-medium text-emerald-700 tabular-nums dark:text-emerald-400">
+              {result.count === 1
+                ? t('符合上限', 'Within limit')
+                : t(`${result.count} 份 PDF 均符合上限 · ZIP`, `All ${result.count} PDFs fit · ZIP`)}
+              {' · '}{formatBytes(result.input)} → {formatBytes(result.output)}
+            </p>}
+          </>}
         </div>
       )}
       <Dialog open={!!preview} onOpenChange={(open) => { if (!open) setPreview(undefined) }}>

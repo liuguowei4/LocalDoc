@@ -13,7 +13,7 @@ import { exportRedacted, paint, type Output, type Style } from './masks'
 import { Preview } from './Preview'
 import { isPdf, openSource, scanSource, type ScanStage, type Source } from './source'
 
-type Props = { files: File[]; onAdd: () => void; onReset: () => void }
+type Props = { files: File[]; onAdd: () => void; onReset: () => void; onEdited:(value:boolean)=>void }
 type Step = { type: 'add' | 'remove'; page: number; mask: Mask }
 type Change = Step | { type: 'scan'; page: number; masks: Mask[] } | { type: 'restart' } | { type: 'undo' }
 type Model = { pages: Mask[][]; steps: Step[] }
@@ -56,7 +56,7 @@ function Thumbnail({ style }: { style: Style }) {
   return <canvas ref={ref} aria-hidden width={88} height={30} className="mx-auto mb-1.5 w-11 rounded-sm" />
 }
 
-export default function RedactTool({ files, onAdd, onReset }: Props) {
+export default function RedactTool({ files, onAdd, onReset, onEdited }: Props) {
   const { t } = useI18n()
   const labels = categoryLabels(t)
   const kinds = Object.keys(labels) as Category[]
@@ -110,6 +110,9 @@ export default function RedactTool({ files, onAdd, onReset }: Props) {
   }, [source, restart])
 
   const busy = saving !== undefined
+  const modified = busy || model.steps.length > 0 || excluded.length > 0 || style !== 'black'
+    || model.pages.some(items=>items?.some(mask=>mask.kind==='manual'))
+  useEffect(()=>onEdited(modified),[onEdited,modified])
   const scanning = progress !== null
   const pages = useMemo(() => excluded.length
     ? model.pages.map((page) => page.filter((mask) => !excluded.includes(mask.kind)))
