@@ -206,6 +206,17 @@ Windows 默认使用已安装的 Chrome。其他平台请先运行 `npx playwrig
 
 仓库已提供桌面窗口、图标和打包配置。在目标系统安装 [Tauri 平台构建依赖](https://v2.tauri.app/start/prerequisites/) 后，可用 `npm run tauri -- dev` 调试。Windows 构建命令为 `npm run tauri -- build --bundles nsis`，macOS 为 `npm run tauri -- build --bundles dmg`。
 
+## 赞助与支持
+
+<a href="https://testingbot.com/open-source?utm_source=oss-project&amp;utm_medium=logo">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://testingbot.com/badges/testingbot-logo-dark.svg">
+    <img src="https://testingbot.com/badges/testingbot-logo.svg" alt="TestingBot" height="36">
+  </picture>
+</a>
+
+感谢 [TestingBot](https://testingbot.com/open-source?utm_source=oss-project&utm_medium=mention) 通过开源计划为 LocalDoc 免费提供跨浏览器测试服务。
+
 ## 开源协议
 
 LocalDoc 使用 [MIT License](./LICENSE)，允许使用、修改、再分发和商业使用，分发时请保留原版权及许可声明。第三方组件按各自的许可证分发，构建产物中包含 `dist/third-party.txt` 和 `dist/pdfjs/` 下的许可文件。
@@ -283,3 +294,7 @@ Run `npm test` for unit tests. After `npm run build`, run `npm run test:e2e` wit
 The [Tauri v2 scaffold](./src-tauri/) is included. Native Windows and macOS releases, more OCR languages and additional image formats are planned. For bug reports, use synthetic documents and include your browser version and steps to reproduce.
 
 [MIT License](./LICENSE) © 2026 LocalDoc contributors. Keep the copyright and permission notices when redistributing the software.
+
+### Sponsors and supporters
+
+Thanks to [TestingBot](https://testingbot.com/open-source?utm_source=oss-project&utm_medium=mention) for giving LocalDoc free access to cross-browser testing through its open source program.
