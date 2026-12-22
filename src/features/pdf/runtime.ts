@@ -103,7 +103,9 @@ export class PdfRuntime {
       const { blob, width, height } = await this.render(request, ref, 'compress', budget, signal)
       return { bytes: await blob.arrayBuffer(), width, height }
     }
-    return exportDocuments(job.groups, (i) => files[i], job.compress ? rasterize : undefined, report, job.targetBytes, signal)
+    return exportDocuments(job.groups, (i) => files[i], job.compress ? rasterize : undefined, report, {
+      mode: job.mode, targetBytes: job.targetBytes, signal,
+    })
   }
 
   async dispose() {

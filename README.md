@@ -2,9 +2,9 @@
   <img src="./public/favicon.svg" width="68" alt="LocalDoc" />
   <h1>LocalDoc</h1>
   <p><strong>🟢 100% Local & Offline · Zero Cloud Upload</strong><br/>100% 本地离线处理 · 文件不离开你的设备</p>
-  <p>一个 HTML 文件，六个本地工具。合并拆分 PDF、图片与 PDF 互转、指定大小压缩、提取文字、加水印和脱敏。</p>
+  <p>一个 HTML 文件，六个离线工具。批量压缩 PDF 和图片、合并拆分 PDF、图片与 PDF 互转、中英文 OCR、智能脱敏和证件水印。</p>
   <p>Open-Source Privacy-First Local PDF &amp; Document Toolkit — Free Alternative to Smallpdf &amp; Adobe Acrobat</p>
-  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.3.0">v1.3.0</a></strong> · Six offline tools in one HTML file · English / 简体中文 · MIT</p>
+  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.3.1">v1.3.1</a></strong> · Six offline tools in one HTML file · English / 简体中文 · MIT</p>
   <h3><a href="https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip">⬇ 下载便携版 · Download LocalDoc</a></h3>
   <p>解压后双击 <code>LocalDoc.html</code>，无需安装。<br/>Extract the ZIP and open <code>LocalDoc.html</code>. No setup required.</p>
   <p><a href="https://github.com/liuguowei4/LocalDoc/releases/latest">版本说明 / Release notes</a> · <a href="#quick-start">快速启动</a> · <a href="#features">功能演示</a> · <a href="#compare">工具对比</a> · <a href="#english">English</a> · <a href="./LICENSE">MIT License</a></p>
@@ -25,7 +25,7 @@
 2. 将 ZIP 解压到自己的文件夹，双击 **`LocalDoc.html`**。如果默认打开了文本编辑器，右键选择新版桌面 Chrome 或 Edge。
 3. 右上角可以切换 **English / 中文**。在首页选一个工具，点击「试用示例」。第一次打开就能离线操作，无需安装 Node.js 或 Docker。
 
-**v1.3.0 新体验**　打开「图片与 PDF 互转」或「图片与 PDF 压缩」，拖入文件即可自动选择模式。用顶部按钮来回切换，页码、边距和大小上限都会分别保留。
+**v1.3.1 新增批量 PDF 压缩。** 比如报名系统要求每份材料不超过 500 KB，打开「图片与 PDF 压缩」，拖入多份 PDF，选择 500 KB 后点「导出 ZIP」。LocalDoc 会逐份核对体积。需要把材料合成一份时，选择「合并压缩」。
 
 便携版将应用、字体、PDF 引擎和中英文 OCR 数据放在同一个 HTML 文件内。无需开启本地服务或修改浏览器的安全选项。**导出后再刷新或关闭**。部分浏览器对本地文件的存储有限制，移动 HTML、换浏览器或清理数据后可能看不到旧历史和语言偏好。
 
@@ -78,7 +78,7 @@ npm start
 
 运行 `npm run release`，可在 `releases/` 生成独立便携包、校验文件、源码包及供自托管的 `-web.zip`。只有自托管 Web 包需要用 Node.js 运行 `node scripts/serve.mjs`。随包提供的 `dist/index.html` 需要通过服务访问。
 
-用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查版本号、各工具的样例导出、历史记录和语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签（如 `v1.3.0`）并通过检查后发布便携 ZIP 和校验文件。
+用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查版本号、各工具的样例导出、批量 PDF 的同名处理和体积上限、历史记录及语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签（如 `v1.3.1`）并通过检查后发布便携 ZIP 和校验文件。
 
 <a id="features"></a>
 ## 六个本地工具
@@ -93,12 +93,20 @@ npm start
 | --- | --- | --- |
 | [PDF 合并与拆分](http://127.0.0.1:3000/#pdf) | 拖入多份文件，在缩略图网格里拖拽排序、预览、旋转、删页或撤销，再选择合并、按范围拆分或逐页拆分 | 单份 PDF 或多份 PDF 的 ZIP，扫描件可选压缩 |
 | [图片与 PDF 互转](http://127.0.0.1:3000/#convert) | [图片转 PDF](http://127.0.0.1:3000/#toPdf) 可排序、旋转、设置纸张和边距。[PDF 转图片](http://127.0.0.1:3000/#toImages) 每次导入一份 PDF，选择页码及 72、108 或 144 dpi | 图片合成一份 PDF，每张图占一页，透明区域填白。PDF 页面导出为 JPG 或 PNG，可单张下载或打包 ZIP |
-| 图片与 PDF 压缩 | [图片压缩](http://127.0.0.1:3000/#images) 支持批量压缩、JPG / PNG / WebP 格式互转和滑动对比。[PDF 压缩](http://127.0.0.1:3000/#compress) 可指定体积，多份 PDF 默认合并 | 图片可单张或打包下载。每张图片或每份 PDF 单独核验大小 |
+| 图片与 PDF 压缩 | [图片压缩](http://127.0.0.1:3000/#images) 支持批量压缩、JPG / PNG / WebP 格式互转和滑动对比。[PDF 压缩](http://127.0.0.1:3000/#compress) 可为每份输出设置体积上限 | 单份 PDF 直接下载，多份输出打包为 ZIP。每张图片或每份 PDF 单独核验大小 |
 | [OCR 文字提取](http://127.0.0.1:3000/#ocr) | 读取图片或 PDF，逐页查看和校对，可切换整份 OCR | 复制文字或导出 UTF-8 TXT，不保留排版 |
 | [证件水印](http://127.0.0.1:3000/#watermark) | 选入职、租房、办理业务等用途或自定义文字，选填有效日期，调颜色、字号、角度、间距和不透明度 | 平铺水印，导出全部页面的扁平化 PDF 或当前页 PNG |
 | [智能打码脱敏](http://127.0.0.1:3000/#redact) | 每次打开一个 PDF 或图片。自动检测中国大陆手机号、18 位身份证号、邮箱、银行卡号和金额。逐项复核、手动补框，切换纯黑、马赛克或高斯模糊 | 全部页面扁平化为新 PDF，或把当前页导出为 PNG |
 
 在[历史记录](http://127.0.0.1:3000/#history)中可按文件名搜索、按工具筛选，查看导出时间、体积变化和累计统计。支持单条删除或全部清空。
+
+### 如何一次压缩多份 PDF？
+
+1. 把多份 PDF 拖进「图片与 PDF 压缩」。默认选中 **分别压缩**，每份文件独立保留修改后的页序、旋转和删页结果。若要按当前页序生成一份 PDF，选择 **合并压缩**。
+2. 设定每份 PDF 的大小上限，核对导出数量。无法读取的文件会有提示，已删光页面的文件会跳过。若某份 PDF 压缩后仍超限，界面会指出文件名并暂停整批导出。调高上限或拆分后可重试。
+3. 点击 **导出 ZIP**。同名文件自动编号，例如 `合同.pdf` 和 `合同 (2).pdf`。特殊字符和过长的文件名会做兼容处理。请解压到新文件夹，避免覆盖原件。
+
+只剩一份有效文件时，会直接下载 PDF。「PDF 合并与拆分」仍默认合并。
 
 ### 需要卡在上传上限以内？
 
@@ -193,7 +201,7 @@ LocalDoc 使用 [MIT License](./LICENSE)，允许使用、修改、再分发和�
 2. Extract the ZIP and double-click **`LocalDoc.html`**. Use a recent desktop version of Chrome or Edge. The app, PDF engine and OCR models are bundled, so the very first run can be offline.
 3. Open a tool from Home and select **Try sample**. The app follows your browser language initially. Switch between English and Chinese at the top right without losing edits.
 
-**New in v1.3.0** — Drop files into the converter or compressor to select the mode automatically. Switch modes and return to your page selection, margins or size limit without starting over.
+**New in v1.3.1** — Need to submit several PDFs with a 500 KB limit per file? Drop them into **Image & PDF Compressor**, select **500 KB** and choose **Export ZIP**. LocalDoc checks each PDF against the limit. Choose **Merge PDFs** for a single document.
 
 No installer, server, Node.js or Docker is required for this edition. Browser storage for local files can vary. Moving the file or changing browsers can affect access to saved preferences and history. Export your work before reloading or closing the page.
 
@@ -227,10 +235,14 @@ Opening `#convert` starts in **Images to PDF**. Existing bookmarks still work. U
 | --- | --- |
 | PDF Merge & Split | Drag thumbnails to reorder, rotate or delete pages. Split `1-3,4+6` into two documents in a ZIP. Optional scan compression rasterizes pages and removes selectable text and links. |
 | Image & PDF Converter | **Images to PDF** lets you reorder and rotate photos, choose page size, margins and JPEG quality. Transparent areas become white. **PDF to Images** takes one PDF at a time. Choose pages and export PNG or JPG at 72, 108 or 144 dpi, individually or in a ZIP. |
-| Image & PDF Compressor | **Image compression** supports batch conversion between JPG, PNG and WebP, a comparison slider and ZIP downloads. **PDF compression** sets a size limit per output PDF and merges multiple inputs by default. It tries to retain text first, then rasterizes if needed. If any PDF still exceeds its limit, the export stops. |
+| Image & PDF Compressor | **Image compression** supports batch conversion between JPG, PNG and WebP, a comparison slider and ZIP downloads. **PDF compression** sets a size limit per output PDF. It tries to retain text first, then rasterizes if needed. If any PDF still exceeds its limit, the export stops. |
 | Extract Text (OCR) | Review and edit each page, copy text or export UTF-8 TXT. PDFs use existing text when available. Choose OCR all pages for mixed content. |
 | Watermark | Repeat a purpose and optional date on a PDF or image. Adjust color, opacity, angle, size and spacing. The date is a visible label only. Export a flattened PDF or the current page as PNG. |
 | Smart Redaction | Detect mainland Chinese mobile numbers, 18-character IDs, email addresses, payment card numbers and monetary amounts. Review suggested boxes, draw missing ones and choose black, mosaic or Gaussian blur. |
+
+**Batch PDF compression** defaults to **Separate PDFs**. Each document keeps its own edits, including page order, rotations and deletions. Check the output count before exporting. LocalDoc flags unreadable files and skips documents with no pages left. If a PDF exceeds the limit, the batch stops and shows the file name. Raise the limit or split the document and retry.
+
+Only one PDF left? It downloads directly. ZIP entries use the original names where possible, with numbers added for duplicates. Extract to a new folder to avoid overwriting originals. **PDF Merge & Split** still merges by default.
 
 In **History**, search and delete local entries or disable future logging in **Settings**. Browser storage contains file names, tool names, timestamps and byte counts. It excludes the original files and OCR text.
 

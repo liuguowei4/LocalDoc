@@ -64,6 +64,7 @@ class ToolBoundary extends Component<{children:ReactNode;reset:()=>void}> {
 export default function App() {
   const { locale } = useI18n()
   const [tab,setTab] = useState(tabFromHash)
+  const currentRoute = useRef(tab)
   const [files, setFiles] = useState(()=>perTool<File[]>(()=>[]))
   const [picker,showPicker] = useState<File[]>()
   const [replacement,confirmReplace] = useState<{tool:Tool;incoming:File[]}>()
@@ -86,9 +87,22 @@ export default function App() {
   const visit = (key:Tool)=>touch(previous=>[key,...previous.filter(item=>item!==key)])
   const busy = !isHistory && !isHome && files[tab].length > 0
   const choose = ()=>input.current?.click()
+  function navigate() {
+    const next = tabFromHash()
+    if (currentRoute.current === next) return
+    currentRoute.current = next
+    if(next!=='home'&&next!=='history') visit(next)
+    setTab(next)
+    showPicker(undefined)
+    confirmReplace(undefined)
+    drag(false)
+    window.scrollTo(0,0)
+  }
   function go(key:Route) {
-    if(key === tab) return
+    if(key === currentRoute.current) return
     location.hash = key==='toPdf'?'convert':key
+    // Apply the switch now. A deferred hashchange must not dismiss a new file dialog.
+    navigate()
   }
   function openSection(key:Tab) {
     if(key===section)return
@@ -102,15 +116,6 @@ export default function App() {
   useEffect(()=>{
     const media = matchMedia('(prefers-color-scheme: dark)')
     const update = ()=>prefer(media.matches)
-    const navigate = ()=>{
-      const next=tabFromHash()
-      if(next!=='home'&&next!=='history') visit(next)
-      setTab(next)
-      showPicker(undefined)
-      confirmReplace(undefined)
-      drag(false)
-      window.scrollTo(0,0)
-    }
     window.addEventListener('hashchange',navigate)
     media.addEventListener('change',update)
     return ()=>{

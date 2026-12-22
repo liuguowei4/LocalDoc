@@ -86,8 +86,8 @@ export const toolbox = {
     ['自由调整页面顺序、旋转或删除页面，轻松合并与拆分 PDF。', 'Reorder, rotate or remove pages, then merge or split your PDFs.'],
     '合并 拆分 分割 旋转 提取页面 排序 删页 merge split combine organize pdf'),
   compress: tool(pdfFiles, ['按目标大小压缩 PDF', 'Fit a PDF to a size limit'],
-    ['为每份 PDF 设定体积上限。多份文件默认合并，压缩前可调整页序和拆分范围。', 'Set a size limit per output PDF. Multiple inputs merge by default. Reorder or split pages before exporting.'],
-    'PDF压缩 压缩 PDF 指定大小 体积 KB MB 减小 compress pdf compression reduce target size'),
+    ['多份 PDF 默认分别压缩，可打包下载或合并为一份。支持为每份 PDF 设定体积上限。', 'Compress PDFs separately in a ZIP or merge them into one. Set a size limit per PDF.'],
+    'PDF压缩 压缩 PDF 批量压缩 分别压缩 合并压缩 打包 ZIP 指定大小 体积 KB MB 减小 compress pdf compression reduce target size batch separate'),
   toImages: tool({
     accept: pdfTypes, multiple: false,
     get heading() { return t('拖拽一个 PDF 到这里', 'Drop one PDF here') },

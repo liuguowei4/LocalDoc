@@ -81,6 +81,16 @@ try {
   const packed = await download('Export compressed PDF')
   assert.ok(packed.length <= 200 * 1024 && packed.toString('ascii',0,5)==='%PDF-')
   console.log('Compressed sample PDF · bytes:',packed.length)
+  await page.locator('input[type=file]').setInputFiles(pdfs.map(bytes=>({
+    name:'Report.pdf', mimeType:'application/pdf', buffer:Buffer.from(bytes),
+  })))
+  await selected('Separate PDFs')
+  const separate = unzipSync(await download('Export ZIP (3)'))
+  assert.deepEqual(Object.keys(separate),['Landscape.pdf','Report.pdf','Report (2).pdf'])
+  for (const pdf of Object.values(separate)) {
+    assert.ok(pdf.length <= 200 * 1024 && Buffer.from(pdf).toString('ascii',0,5)==='%PDF-')
+  }
+  console.log('Batch PDF compression, duplicate names and individual limits passed')
   await button('Image compression').click()
   await expect(button('100 KB')).toHaveAttribute('aria-pressed','true')
   await nav('Image & PDF Converter')

@@ -6,6 +6,17 @@ import { exportDocuments } from '../src/features/pdf/export'
 
 describe('PDF page editing', () => {
   const pages = newPages(0, 6)
+  it('keeps edited pages in their original files even after interleaving sources', () => {
+    const [a, b, c] = newPages(0, 3)
+    const [d, e] = newPages(2, 2)
+    const turned = { ...c, turn: 90 }
+    const edited = [e, turned, d, a]
+    expect(planExport(edited, 'bySource', '').groups).toEqual([[turned, a], [e, d]])
+    expect(planExport(edited, 'merge', '').groups).toEqual([edited])
+    expect(planExport([b], 'bySource', '').groups).toEqual([[b]])
+    expect(planExport([], 'bySource', '').error).toBeTruthy()
+  })
+
   it('applies ranges to the current order and handles Chinese punctuation', () => {
     const reversed = [...pages].reverse()
     const { groups } = planExport(reversed, 'ranges', '１–２＋４， 3；5至6')
@@ -41,6 +52,22 @@ async function source(widths: number[]) {
 }
 
 describe('real PDF export', () => {
+  it('preserves separate documents under safe, unique archive names', async () => {
+    const names = ['a.pdf', 'A.PDF', 'a (2).pdf', '../合同.pdf', 'NUL.pdf', 'café.pdf', 'cafe\u0301.pdf']
+    const files = await Promise.all(names.map(async (name, i) => new File([await source([100 + i])], name)))
+    const { groups } = planExport(files.flatMap((_, i) => newPages(i, 1)), 'bySource', '')
+    const zip = await exportDocuments(groups, i => files[i], undefined, () => {}, {
+      mode: 'bySource', targetBytes: 100 * 1024,
+    })
+    const content = unzipSync(new Uint8Array(await zip.arrayBuffer()))
+    expect(Object.keys(content)).toEqual([
+      'a.pdf', 'A (2).pdf', 'a (2) (2).pdf', '_合同.pdf', '_NUL.pdf', 'café.pdf', 'café (2).pdf',
+    ])
+    for (const [i, data] of Object.values(content).entries()) {
+      expect(data).toEqual(new Uint8Array(await files[i].arrayBuffer()))
+    }
+  })
+
   it('interleaves sources, retaining page dimensions and original rotations', async () => {
     const files = [await source([100, 200]), await source([300])]
     const [a, b] = newPages(0, 2)

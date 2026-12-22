@@ -3,12 +3,19 @@ import RenderWorker from '../../workers/pdf.worker?worker'
 import { t } from '@/lib/i18n'
 import type { PdfRuntime } from './runtime'
 import type { ReportProgress } from './export'
-import type { PageRef } from './pages'
+import type { ExportMode, PageRef } from './pages'
+
+interface ExportJob {
+  mode: ExportMode
+  groups: PageRef[][]
+  compress: boolean
+  targetBytes?: number
+}
 
 export type Job =
   | { kind: 'inspect'; source: number }
   | { kind: 'thumbnail'; page: PageRef; large: boolean }
-  | { kind: 'export'; groups: PageRef[][]; compress: boolean; targetBytes?: number }
+  | ({ kind: 'export' } & ExportJob)
 
 export interface Request {
   job: Job
@@ -62,8 +69,8 @@ export class PdfClient {
     return this.submit({ kind: 'thumbnail', page, large }, signal) as Promise<Blob>
   }
 
-  export(groups: PageRef[][], compress: boolean, report: ReportProgress, targetBytes?: number, signal?: AbortSignal) {
-    return this.submit({ kind: 'export', groups, compress, targetBytes }, signal, report) as Promise<Blob>
+  export(job: ExportJob, report: ReportProgress, signal?: AbortSignal) {
+    return this.submit({ kind: 'export', ...job }, signal, report) as Promise<Blob>
   }
 
   dispose() {

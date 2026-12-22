@@ -1,6 +1,7 @@
 import { degrees, PDFDocument, type PDFPage } from 'pdf-lib'
 import { Zip, ZipPassThrough } from 'fflate'
-import type { PageRef } from './pages'
+import { outputStem, uniqueFilename } from '@/lib/files'
+import type { ExportMode, PageRef } from './pages'
 
 export interface Raster {
   bytes: ArrayBuffer
@@ -52,8 +53,7 @@ export async function exportDocuments(
   file: (source: number) => File,
   rasterize: ((page: PageRef, budget?: number) => Promise<Raster>) | undefined,
   progress: ReportProgress,
-  targetBytes?: number,
-  signal?: AbortSignal,
+  { mode, targetBytes, signal }: { mode?: ExportMode; targetBytes?: number; signal?: AbortSignal } = {},
 ): Promise<Blob> {
   const total = groups.reduce((sum, group) => sum + group.length, 0)
   let completed = 0
@@ -118,6 +118,7 @@ export async function exportDocuments(
     }
     return output.save({ useObjectStreams: true })
   }
+  const used = new Set<string>()
   for (const [index, group] of groups.entries()) {
     const data = await encodeGroup(group)
     signal?.throwIfAborted()
@@ -126,7 +127,13 @@ export async function exportDocuments(
     }
     if (!zip) return new Blob([blobPart(data)], { type: 'application/pdf' })
     const suffix = String(index + 1).padStart(Math.max(2, String(groups.length).length), '0')
-    const entry = new ZipPassThrough(`LocalDoc-${suffix}.pdf`)
+    const source = group[0].source
+    // Each source occurs in exactly one group in per-file mode.
+    if (mode === 'bySource') cache.delete(source)
+    const name = mode === 'bySource'
+      ? uniqueFilename(outputStem(file(source).name), '.pdf', used)
+      : `LocalDoc-${suffix}.pdf`
+    const entry = new ZipPassThrough(name)
     zip.add(entry)
     entry.push(data, true)
   }

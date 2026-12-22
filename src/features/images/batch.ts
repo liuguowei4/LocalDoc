@@ -1,3 +1,4 @@
+import { outputStem, uniqueFilename } from '@/lib/files'
 import { encodeImage, type Converted, type Settings } from './encode'
 import ImageWorker from '../../workers/image.worker?worker'
 import { ImageError, type ImageErrorCode } from './errors'
@@ -20,14 +21,7 @@ export function buildJobs(files: File[], removed: Set<number>, settings: Setting
   const jobs: ImageJob[] = []
   files.forEach((file, id) => {
     if (removed.has(id)) return
-    const base = file.name.normalize('NFC').replace(/\.[^.]*$/, '')
-      .replace(/[\\/:*?"<>|\p{Cc}]/gu, '_').replace(/^[. ]+|[. ]+$/g, '') || 'image'
-    const safe = /^(con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i.test(base) ? '_' + base : base
-    const stem = Array.from(safe).slice(0, 60).join('')
-    let outputName = stem + extension
-    let count = 1
-    while (used.has(outputName.toLowerCase())) outputName = stem + ' (' + (++count) + ')' + extension
-    used.add(outputName.toLowerCase())
+    const outputName = uniqueFilename(outputStem(file.name, 'image', 60), extension, used)
     const key = [id, settings.format, settings.quality, settings.targetBytes].join(':')
     jobs.push({ id, file, outputName, key, settings })
   })

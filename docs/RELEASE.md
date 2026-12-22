@@ -1,29 +1,27 @@
-## [下载便携版 · Download LocalDoc-Portable.zip](https://github.com/liuguowei4/LocalDoc/releases/download/v1.3.0/LocalDoc-Portable.zip)
+## [下载便携版 · Download LocalDoc-Portable.zip](https://github.com/liuguowei4/LocalDoc/releases/download/v1.3.1/LocalDoc-Portable.zip)
 
-**解压 ZIP，双击 `LocalDoc.html`，选择工具后点「试用示例」。** 推荐新版桌面 Chrome 或 Edge。PDF 引擎和中英文 OCR 语言包已内置，第一次打开就能离线用，无需安装、账号或本地服务。
+**解压后双击 `LocalDoc.html`。** 推荐新版桌面 Chrome 或 Edge。PDF 引擎和中英文 OCR 语言包已内置，首次打开即可断网使用。无需安装、注册或启动服务。
 
-### v1.3.0 更新
+### v1.3.1 · 批量压缩 PDF
 
-首页从八个入口精简为六个，原有功能全部保留。现在只需选「互转」或「压缩」，拖入文件，LocalDoc 会按文件类型选择模式。
+**多份 PDF 现在默认分别压缩。** 打开「图片与 PDF 压缩」，拖入多份 PDF，选择每份文件的大小上限，点击「导出 ZIP」。想合成一份，选「合并压缩」。「PDF 合并与拆分」的默认行为保持不变。
 
-- **图片与 PDF 互转**　拖入多张图片可排序、旋转并合成 PDF。拖入一份 PDF 则可选页，导出 JPG、PNG 或 ZIP。
-- **图片与 PDF 压缩**　图片可批量压缩、换格式和对比画质。PDF 可按目标大小压缩，多份 PDF 默认合并。请分批添加图片和 PDF。
-- **切换模式时保留进度**　点顶部按钮可随时切换，页码、边距和大小上限分别保留。替换已调整过转换设置的 PDF 前会先询问。
-- **更快找到工具**　中英文搜索可以直达具体模式，最近使用和历史筛选按六个工具归类。原有的工具书签继续可用。
+- **保留各自的编辑。** 每份 PDF 独立保留调整后的页序、旋转和删页结果。只剩一份有效文件时直接下载 PDF。
+- **逐份核验大小。** 同名文件会自动编号。如果某份 PDF 仍超限，界面会指出文件名并停止整批导出。提高上限或拆分后即可重试。
+- **修复文件替换提示。** 在互转工具中快速切换方向后拖入新文件，替换确认框会保持打开，直到你做出选择。
 
-请下载 **`LocalDoc-Portable.zip`**。GitHub 自动生成的 Source code 供开发者使用。[SHA-256 校验文件](https://github.com/liuguowei4/LocalDoc/releases/download/v1.3.0/LocalDoc-Portable.zip.sha256)可用于验证下载。刷新、关闭或升级前请先导出，分享脱敏文件前请逐页复核。
+请核对导出数量，无法读取或已删光页面的文件会跳过。建议把导出的 ZIP 解压到新文件夹，避免覆盖原件。压缩可能使文字和链接失效，请检查输出。刷新、关闭或升级前请先导出。
 
-## What's new in v1.3.0
+## What's new in v1.3.1
 
-**Extract the ZIP and open `LocalDoc.html` in a recent desktop version of Chrome or Edge.** Pick a tool and select **Try sample**. The PDF engine and English and Simplified Chinese OCR models are bundled, so you can start offline without an account, installer or server.
+**Extract the ZIP and double-click `LocalDoc.html` in a recent desktop version of Chrome or Edge.** The PDF engine and English and Simplified Chinese OCR models are included. You can start offline without an account, installer or server.
 
-The home screen now has six tools. Choose the converter or compressor and drop your files. LocalDoc selects the mode by file type.
+**Batch compression now keeps PDFs separate by default.** Drop several PDFs into **Image & PDF Compressor**, set the per-file limit and choose **Export ZIP**. Choose **Merge PDFs** for a single document. **PDF Merge & Split** still merges by default.
 
-- **Image & PDF Converter** — Arrange photos into one PDF or drop a single PDF and export selected pages as JPG, PNG or ZIP.
-- **Image & PDF Compressor** — Compress and compare images in batches or set a size limit for PDFs. Multiple PDFs merge by default. Add images and PDFs in separate batches.
-- **Switch modes without losing your place.** Each mode retains its files and settings for the current session. LocalDoc asks before replacing a PDF with customized conversion settings.
-- **Find the right mode faster.** Search in English or Chinese to open a specific mode. Recent tools and History use the new groups. Existing bookmarks still work.
+- Each PDF keeps its own edited page order, rotations and deletions. A single remaining document downloads directly.
+- Duplicate names are numbered. If any PDF still exceeds its limit, the batch stops and identifies the file. Increase the limit or split the document and retry.
+- Switching conversion directions and immediately dropping a file no longer dismisses the replacement prompt.
 
-Choose **`LocalDoc-Portable.zip`** under Assets. The source archives are for developers. Use the optional SHA-256 file to verify your download. Export before reloading, closing or upgrading. Review every redacted page before sharing.
+Check the file count before exporting. Unreadable files and documents with no pages left are skipped. Extract the exported ZIP to a new folder to avoid overwriting originals. Compression can flatten text and links, so review the output. Export before reloading, closing or upgrading.
 
-[完整变更 / Full changelog](https://github.com/liuguowei4/LocalDoc/compare/v1.2.0...v1.3.0) · [说明 / Documentation](https://github.com/liuguowei4/LocalDoc#english) · [反馈 / Issues](https://github.com/liuguowei4/LocalDoc/issues)
+[SHA-256 校验文件 / Checksum](https://github.com/liuguowei4/LocalDoc/releases/download/v1.3.1/LocalDoc-Portable.zip.sha256) · [完整变更 / Full changelog](https://github.com/liuguowei4/LocalDoc/compare/v1.3.0...v1.3.1) · [使用说明 / Documentation](https://github.com/liuguowei4/LocalDoc#english) · [反馈 / Issues](https://github.com/liuguowei4/LocalDoc/issues)

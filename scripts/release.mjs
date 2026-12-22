@@ -32,6 +32,9 @@ const portable = {
 2. 推荐用近期版本的桌面 Chrome 或 Edge 打开。选择任一工具，点「试用示例」即可体验。
 3. 右上角可切换中英文。关闭或刷新前请先导出，分享脱敏文件前请逐页复核。
 
+批量压缩时，打开「图片与 PDF 压缩」并拖入多份 PDF。默认分别压缩并打包为 ZIP。
+如需单份 PDF，请选「合并压缩」。图片和 PDF 请分批添加。将导出的 ZIP 解压到新文件夹，避免覆盖原件。
+
 无需安装、启动服务或连接网络。若系统默认用编辑器打开，请右键选择浏览器。
 历史记录可能包含文件名。在共享设备上，可在设置中关闭记录并在历史页清空。
 
@@ -39,6 +42,10 @@ const portable = {
 2. Use a recent desktop Chrome or Edge browser. Open a tool and choose Try sample.
 3. Switch languages at the top right. Export before closing or refreshing.
    Check every page of redacted documents before sharing.
+
+Drop several PDFs into Image & PDF Compressor to export separate files in a ZIP.
+Choose Merge PDFs for a single output. Add images and PDFs in separate batches.
+Extract the exported ZIP to a new folder to avoid overwriting originals.
 
 No setup, server or internet connection is required. If a text editor opens,
 right-click the file and choose your browser. History includes file names.

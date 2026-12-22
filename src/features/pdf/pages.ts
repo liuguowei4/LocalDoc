@@ -10,7 +10,7 @@ export interface PageRef {
   turn: number
 }
 
-export type ExportMode = 'merge' | 'ranges' | 'single'
+export type ExportMode = 'merge' | 'bySource' | 'ranges' | 'single'
 
 export interface ExportPlan {
   groups: PageRef[][]
@@ -30,6 +30,17 @@ export function newPages(source: number, count: number): PageRef[] {
 export function planExport(pages: PageRef[], mode: ExportMode, input: string): ExportPlan {
   if (!pages.length) return { groups: [], error: t('请至少保留一页', 'Keep at least one page.') }
   if (mode === 'merge') return { groups: [pages] }
+  if (mode === 'bySource') {
+    // Dragging a page across documents must never put it in another file.
+    // Keep file order stable for duplicate names, and page order as edited.
+    const sources = new Map<number, PageRef[]>()
+    for (const page of pages) {
+      const group = sources.get(page.source)
+      if (group) group.push(page)
+      else sources.set(page.source, [page])
+    }
+    return { groups: Array.from(sources.values()).sort((a, b) => a[0].source - b[0].source) }
+  }
   if (mode === 'single') return { groups: pages.map((page) => [page]) }
   if (!input.trim()) return { groups: [], error: t('请填写要导出的页码范围', 'Enter the page ranges to export.') }
   const groups: PageRef[][] = []

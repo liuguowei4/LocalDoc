@@ -23,8 +23,8 @@ function syncLanguage() {
   document.documentElement.lang = t('zh-CN', 'en')
   const description = document.querySelector<HTMLMetaElement>('meta[name="description"]')
   if (description) description.content = t(
-    'LocalDoc 开源离线工具箱。合并与拆分 PDF、图片与 PDF 互转、按指定大小压缩、OCR 文字提取、智能打码和证件水印，文件不上传。',
-    'LocalDoc is a free, open-source offline toolkit. Merge and split PDFs, convert between images and PDFs, compress to a target size, extract text with OCR, redact and watermark. No uploads.',
+    'LocalDoc 开源离线工具箱。批量压缩 PDF 和图片，逐份核对大小并打包下载。支持 PDF 合并拆分、图片与 PDF 互转、中英文 OCR、智能脱敏和证件水印，文件不上传。',
+    'LocalDoc is a free, open-source offline toolkit. Batch compress PDFs and images to a per-file size limit, download a ZIP, merge and split PDFs, convert files, run OCR, redact and watermark. No uploads.',
   )
 }
 syncLanguage()

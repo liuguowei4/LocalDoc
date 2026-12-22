@@ -23,4 +23,5 @@ it.each(['zh','en'] as const)('finds both directions by name and keeps the recen
   for(const query of ['PDF 转图片','PDF to Images']) expect(search(query)).toEqual(['toImages'])
   for(const query of ['图片压缩','Image compression']) expect(search(query)).toEqual(['images'])
   for(const query of ['PDF 压缩','PDF compression']) expect(search(query)).toEqual(['compress'])
+  for(const query of ['分别压缩','批量压缩 PDF','batch PDF']) expect(search(query)).toEqual(['compress'])
 })

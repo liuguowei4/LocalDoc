@@ -9,13 +9,7 @@ export type Layout = {
 }
 export type Raster = { format: 'png' | 'jpeg'; dpi: number; quality: number }
 
-export function outputStem(name: string) {
-  const base = name.normalize('NFC').replace(/\.[^.]*$/, '')
-    .replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]/gu, '_').replace(/^[. ]+|[. ]+$/g, '') || 'LocalDoc'
-  // Leave room for a page number and extension even with multi-byte filenames.
-  const short = Array.from(base).slice(0, 56).join('').replace(/[. ]+$/g, '')
-  return /^(con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i.test(short) ? '_' + short : short
-}
+export { outputStem } from '@/lib/files'
 
 // Ranges denote a selection of source pages. Emit each page once, in document order.
 export function selectPages(count: number, input: string) {
