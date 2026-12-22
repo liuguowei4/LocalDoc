@@ -37,7 +37,7 @@ export function Home({go,choose,dragging,search,entries,count,saved,active}:{
     </section>}
     <h2 className="home-heading">{t('全部工具','All tools')}</h2>
     <div className="home-grid">
-      {sections.map(key=><button key={key} className="tool-card group" onClick={()=>go(key)}>
+      {(['compare',...sections.filter(key=>key!=='compare')] as const).map(key=><button key={key} className={'tool-card group'+(key==='compare'?' compare-card':'')} onClick={()=>go(key)}>
         <MiniArt tool={key}/>
         <ArrowUpRight className="tool-link" size={17}/>
         <h3>{sectionTitle(key)}</h3>
@@ -93,7 +93,8 @@ export function ToolPicker({files,active,recency,onClose,onChoose}:{
             onClick={()=>onChoose(key)}>
             <Icon className="size-5 text-primary"/>
             <span className="flex-1"><b className="font-semibold">{sectionTitle(section)}</b><span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{detail}</span>
-              {used&&<span className="text-xs font-semibold text-amber-700 dark:text-amber-300">{toolbox[key].input.multiple ?
+              {used&&<span className="text-xs font-semibold text-amber-700 dark:text-amber-300">{key==='compare' ?
+                t('两份文件会替换当前对比','A new pair replaces the current comparison') : toolbox[key].input.multiple ?
                 t('将追加到已有文件','Adds to the current files'):t('将替换当前文件及未导出的编辑','Replaces the current file and edits')}</span>}
             </span>
             {recommend?<ChevronRight size={17}/>:cursor===i&&<CornerDownLeft className="text-primary" size={16}/>}

@@ -1,7 +1,7 @@
 {
   "name": "localdoc",
-  "version": "1.3.1",
-  "description": "Offline PDF and image toolkit in one HTML file. Batch compress files to a size limit, merge and split PDFs, convert images and PDFs, extract text with OCR, redact and watermark. No uploads.",
+  "version": "1.4.0",
+  "description": "Compare multi-page PDFs and images offline, character by character. Check visual changes, compress, merge, split, convert, run OCR, redact and watermark. One HTML file, no uploads.",
   "license": "MIT",
   "private": true,
   "type": "module",

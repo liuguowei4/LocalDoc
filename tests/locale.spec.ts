@@ -62,7 +62,8 @@ test.describe('English browser', () => {
       ['toImages', 'Image & PDF Converter', 'PDF to Images'],
       ['toPdf', 'Image & PDF Converter', 'Images to PDF'],
       ['redact', 'Smart Redaction'],
-      ['watermark', 'Watermark'],
+      ['watermark', 'Image & PDF Watermark'],
+      ['compare', 'Image & PDF Compare'],
       ['ocr', 'Extract Text (OCR)'],
       ['history', 'History'],
     ]

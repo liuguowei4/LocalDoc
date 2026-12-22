@@ -46,7 +46,7 @@ function Folder() {
 
 export function MiniArt({tool}: {tool: Tool|'convert'}) {
   const Icon = tool==='convert'||tool==='compress' ? sectionIcon(tool) : toolIcons[tool]
-  const colors = { convert:['#79e9d9','#12a591'],compress:['#ff9784','#f24762'],toImages:['#ffc971','#f6842b'],toPdf:['#8ba8ff','#4e57e9'],ocr:['#79d3f4','#0080d8'],watermark:['#f8a0c5','#da4895'] }
+  const colors = { compare:['#9baaff','#4854d4'],convert:['#79e9d9','#12a591'],compress:['#ff9784','#f24762'],toImages:['#ffc971','#f6842b'],toPdf:['#8ba8ff','#4e57e9'],ocr:['#79d3f4','#0080d8'],watermark:['#f8a0c5','#da4895'] }
   if(tool!=='pdf' && tool!=='images' && tool!=='redact'){
     const [light,deep]=colors[tool]
     return <svg className="mini-art shrink-0 overflow-visible" aria-hidden="true" viewBox="0 0 100 100">

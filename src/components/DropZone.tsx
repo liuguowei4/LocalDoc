@@ -7,7 +7,7 @@ import { Button } from './ui/button'
 
 const related: Record<Section, Section[]> = {
   pdf: ['convert','compress'], compress: ['convert','pdf'], convert: ['compress','pdf'],
-  ocr: ['redact','convert'], redact: ['watermark','ocr'], watermark: ['redact','convert'],
+  ocr: ['redact','compare'], redact: ['watermark','ocr'], watermark: ['redact','convert'], compare:['ocr','redact'],
 }
 
 export function DropZone({tool, choose, go, dragging}: {tool:Tool;choose:()=>void;go:(tool:Section)=>void;dragging:boolean}) {

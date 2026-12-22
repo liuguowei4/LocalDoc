@@ -24,4 +24,13 @@ it.each(['zh','en'] as const)('finds both directions by name and keeps the recen
   for(const query of ['图片压缩','Image compression']) expect(search(query)).toEqual(['images'])
   for(const query of ['PDF 压缩','PDF compression']) expect(search(query)).toEqual(['compress'])
   for(const query of ['分别压缩','批量压缩 PDF','batch PDF']) expect(search(query)).toEqual(['compress'])
+  for(const query of ['证件水印','图片水印','PDF水印','图片与 PDF 水印','Image & PDF Watermark']) expect(search(query)).toEqual(['watermark'])
+  for(const query of ['合同对比','差异','PDF对比','image diff','compare']) expect(search(query)).toEqual(['compare'])
+})
+
+it('offers comparison only for a pair or a single starting file',()=>{
+  const pdf=new File(['A'],'draft.pdf'),image=new File(['B'],'scan.png')
+  expect(matchingTools('',[pdf,image])).toEqual(['compare'])
+  expect(matchingTools('',[image])).toContain('compare')
+  expect(matchingTools('',[pdf,pdf,pdf])).not.toContain('compare')
 })

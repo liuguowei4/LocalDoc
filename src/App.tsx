@@ -13,6 +13,7 @@ import { formatBytes } from '@/lib/files'
 import { getPreference, setPreference, toolKeys, useHistory, type Tool } from '@/lib/history'
 
 const PdfTool = lazy(()=>import('@/features/pdf/PdfTool'))
+const CompareTool = lazy(()=>import('@/features/compare/CompareTool'))
 const tools = {
   pdf: PdfTool, compress: PdfTool,
   toPdf: lazy(()=>import('@/features/convert/ImagesToPdf')),
@@ -77,6 +78,8 @@ export default function App() {
   const [prefersDark,prefer] = useState(()=>matchMedia('(prefers-color-scheme: dark)').matches)
   const dark = theme === 'dark' || (theme==='system' && prefersDark)
   const input = useRef<HTMLInputElement>(null)
+  const compareSlot = useRef<0|1>(undefined)
+  const [rightOnly,setRightOnly] = useState(false)
   const {entries,count,saved,available} = useHistory()
   const isHistory = tab==='history'
   const isHome = tab==='home'
@@ -86,7 +89,11 @@ export default function App() {
   const recentModes = useMemo(()=>Array.from(new Set([...recency,...entries.map(entry=>entry.tool)])),[recency,entries])
   const visit = (key:Tool)=>touch(previous=>[key,...previous.filter(item=>item!==key)])
   const busy = !isHistory && !isHome && files[tab].length > 0
-  const choose = ()=>input.current?.click()
+  const choose = ()=>{compareSlot.current=undefined;input.current?.click()}
+  function chooseSide(slot:0|1) {
+    compareSlot.current=slot
+    input.current?.click()
+  }
   function navigate() {
     const next = tabFromHash()
     if (currentRoute.current === next) return
@@ -139,8 +146,9 @@ export default function App() {
     return ()=>window.removeEventListener('keydown',onKey)
   },[section,isHistory,locale])
 
-  function importFiles(incoming:File[]) {
+  function importFiles(incoming:File[],slot?:0|1) {
     if(isHistory) return toast.info(t('请先选择要使用的工具','Select a tool first.'))
+    if(tab==='compare') return add(tab,incoming,slot)
     if(!grouped) return add(tab,incoming)
     const supported = incoming.filter(file=>accepts('home',file))
     const mode = modeForFiles(section,supported)
@@ -148,11 +156,26 @@ export default function App() {
     if(add(mode,incoming))go(mode)
   }
 
-  function add(key:Tool|'home', incoming: File[]) {
+  function add(key:Tool|'home', incoming: File[],slot?:0|1) {
     const accepted = incoming.filter(file=>accepts(key,file))
     if (!accepted.length) {
       toast.error(t('文件为空或格式不支持，请重新选择','Choose a nonempty file in a supported format.'))
       return false
+    }
+    if(key==='compare'){
+      if(incoming.length>2 || accepted.length!==incoming.length) {
+        toast.error(t('请选择一至两份有效的 PDF 或图片。','Choose one or two valid PDFs or images.'))
+        return false
+      }
+      const [first,second]=files.compare
+      if(accepted.length===2) setPair(accepted[0],accepted[1])
+      else if(slot===undefined && second){
+        toast.info(t('请把新文件拖到要替换的那一侧，或选两份重新对比。','Drop the file on a side to replace it, or choose a new pair.'))
+        go('compare')
+        return false
+      } else if(slot===1 || (slot===undefined && first && !rightOnly)) setPair(rightOnly?undefined:first,accepted[0])
+      else setPair(accepted[0],rightOnly?first:second)
+      return true
     }
     if (key!=='home' && !toolbox[key].input.multiple && accepted.length>1) {
       toast.error(key==='toImages' ? t('PDF 转图片每次只能添加一个 PDF。','Choose one PDF at a time to convert to images.')
@@ -170,6 +193,12 @@ export default function App() {
     }
     loadFiles(key,accepted)
     return true
+  }
+  function setPair(left?:File,right?:File) {
+    visit('compare')
+    revision.current.compare++
+    setRightOnly(!left && !!right)
+    setFiles(prev=>({...prev,compare:[left,right].filter((f):f is File=>!!f)}))
   }
   function loadFiles(key:Tool,accepted:File[]){
     visit(key)
@@ -200,7 +229,8 @@ export default function App() {
       if(!e.dataTransfer.types.includes('Files')) return
       e.preventDefault();drag(false)
       if(document.querySelector('[role=dialog]')) return
-      importFiles(Array.from(e.dataTransfer.files))
+      const side=(e.target as HTMLElement).closest?.('[data-compare-slot]')?.getAttribute('data-compare-slot')
+      importFiles(Array.from(e.dataTransfer.files),side==='0'?0:side==='1'?1:undefined)
     }}>
     <AppShell tab={section} go={openSection} {...{count,saved,dark,theme}} setTheme={v=>{changeTheme(v);setPreference('theme',v)}}>
       {isHome ? <Home go={openSection} {...{choose,dragging,entries,count,saved,active}} search={()=>showPicker([])}/> :
@@ -216,8 +246,22 @@ export default function App() {
       </div>}
       {grouped&&!isHome&&!isHistory&&<ModeSwitch mode={tab} active={active} go={go}/>}
       {!isHistory && <input type="file" className="hidden" ref={input} aria-label={t('添加本地文件','Add local files')} multiple={grouped||isHome||toolbox[tab].input.multiple} accept={grouped||isHome?allTypes:toolbox[tab].input.accept}
-        onChange={e=>{const selected=Array.from(e.target.files??[]);e.target.value='';if(selected.length)importFiles(selected)}}/>}
-      {isHistory ? <History {...{go,entries,available}}/> : !isHome && !busy && <DropZone tool={tab} go={openSection} {...{choose,dragging}}/>}
+        onChange={e=>{
+          const selected=Array.from(e.target.files??[])
+          const slot=compareSlot.current
+          compareSlot.current=undefined
+          e.target.value=''
+          if(selected.length)importFiles(selected,slot)
+        }}/>}
+      {isHistory ? <History {...{go,entries,available}}/> : !isHome && tab!=='compare' && !busy && <DropZone tool={tab} go={openSection} {...{choose,dragging}}/>}
+      {(tab==='compare'||files.compare.length>0)&&<div hidden={tab!=='compare'}>
+        <ToolBoundary key={revision.current.compare} reset={()=>setPair()}>
+          <Suspense fallback={<LoaderCircle className="mx-auto my-20 animate-spin"/>}>
+            <CompareTool left={rightOnly?undefined:files.compare[0]} right={files.compare[rightOnly?0:1]}
+              {...{choose,chooseSide,setPair,dragging}}/>
+          </Suspense>
+        </ToolBoundary>
+      </div>}
       {picker&&<ToolPicker files={picker} active={active} recency={recentModes} onClose={()=>showPicker(undefined)} onChoose={key=>{
         showPicker(undefined)
         if(!picker.length||add(key,picker)) go(key)
@@ -240,7 +284,7 @@ export default function App() {
         </DialogContent>
       </Dialog>
       {toolKeys.map(key=>{
-        if(!files[key].length) return null
+        if(key==='compare'||!files[key].length) return null
         const View = tools[key]
         const reset = ()=>clear(key)
         return <div key={toolbox[key].input.multiple?key:key+revision.current[key]} hidden={key!==tab}>
@@ -252,7 +296,7 @@ export default function App() {
           </ToolBoundary>
         </div>
       })}
-      {dragging&&busy&&<div className="pointer-events-none fixed inset-4 z-40 flex items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary bg-card/90 p-4 text-center text-xl font-semibold text-primary"><FilePlus2/>{grouped?t('松开后按文件类型切换模式','Drop to select a mode by file type'):!toolbox[tab].input.multiple?t('松开以更换文件','Drop to replace file'):t('松开以添加文件','Drop to add files')}</div>}
+      {dragging&&busy&&tab!=='compare'&&<div className="pointer-events-none fixed inset-4 z-40 flex items-center justify-center gap-3 rounded-xl border-2 border-dashed border-primary bg-card/90 p-4 text-center text-xl font-semibold text-primary"><FilePlus2/>{grouped?t('松开后按文件类型切换模式','Drop to select a mode by file type'):!toolbox[tab].input.multiple?t('松开以更换文件','Drop to replace file'):t('松开以添加文件','Drop to add files')}</div>}
     </AppShell>
     <Toaster key={locale} position="bottom-center" theme={dark?'dark':'light'} richColors closeButton containerAriaLabel={t('通知','Notifications')} toastOptions={{closeButtonAriaLabel:t('关闭通知','Dismiss notification')}}/>
   </div>

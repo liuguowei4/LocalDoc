@@ -27,16 +27,17 @@ async function drop(page: Page, kind: 'image' | 'pdf' | 'mixed' | 'twoPdfs') {
   }, { kind, pdf })
 }
 
-test('首页拒绝混合拖放，仅为多份 PDF 推荐支持批量处理的模式', async ({ page }) => {
+test('首页混选一份 PDF 和一张图片时只推荐对比，两份 PDF 也允许合并或压缩', async ({ page }) => {
   await page.goto('/')
   await drop(page, 'mixed')
-  await expect(page.getByText('请分开添加 PDF 和图片。', {exact:true})).toBeVisible()
-  await page.keyboard.press('Escape')
   const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('group').getByRole('button')).toHaveCount(1)
+  await expect(dialog.getByText('图片与 PDF 对比',{exact:true})).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await drop(page, 'twoPdfs')
   const options = dialog.getByRole('group').getByRole('button')
-  await expect(options).toHaveCount(2)
+  await expect(options).toHaveCount(3)
   await expect(options.filter({hasText: 'PDF 合并与拆分'})).toHaveCount(1)
   await options.filter({hasText: '图片与 PDF 压缩'}).click()
   await expect(page.getByRole('button', {name:'PDF 压缩',exact:true})).toHaveAttribute('aria-pressed','true')
@@ -137,7 +138,8 @@ test('压缩按输入类型切换、独立保留各自限额，历史按合并�
   await download('导出 PDF')
   await nav.getByText('历史记录').click()
   const select = page.getByRole('combobox', { name: '按工具筛选' })
-  await expect(select.locator('option')).toHaveCount(7)
+  await expect(select.locator('option')).toHaveCount(8)
+  await expect(select.locator('option[value=compare]')).toHaveText('图片与 PDF 对比')
   const entries = page.getByRole('main').getByRole('paragraph').filter({ hasText: ' · ' })
   await select.selectOption('convert')
   await expect(entries).toHaveCount(2)

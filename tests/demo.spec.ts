@@ -3,7 +3,7 @@ import { unzipSync } from 'fflate'
 import { readFile } from 'node:fs/promises'
 
 test('三组内置示例可直接体验，同时保留各工具的编辑状态',async({page},info)=>{
-  await page.setViewportSize({width:1350,height:955})
+  await page.setViewportSize({width:1350,height:1020})
   await page.goto('/')
   const shot=async(n:number)=>{
     await page.mouse.move(0,0)

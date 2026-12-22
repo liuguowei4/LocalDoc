@@ -1,4 +1,4 @@
-import { t } from './i18n'
+import { getLocale, t } from './i18n'
 import type { Tool } from './history'
 
 async function picture(i: number) {
@@ -62,6 +62,37 @@ export async function makeExample(tool:Tool) {
   if(tool==='images'||tool==='toPdf') return Promise.all([0,1,2].map(picture))
   if(tool==='ocr') return [await sampleScan()]
   const {PDFDocument, StandardFonts, rgb} = await import('pdf-lib')
+  if(tool==='compare'){
+    const zh=getLocale()==='zh'
+    const {chineseText}=await import('./exampleText')
+    return Promise.all([false,true].map(async revised=>{
+      const pdf = await PDFDocument.create()
+      const body = await pdf.embedFont(StandardFonts.Helvetica)
+      const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
+      const page = pdf.addPage([520,600])
+      const ink=rgb(.1,.16,.28), blue=rgb(.19,.34,.79)
+      const drawChinese=zh?chineseText(pdf):undefined
+      const line=(value:string,y:number,size=15,heading=false,color=ink)=>{
+        if(drawChinese&&/[^\x00-\x7f]/.test(value))drawChinese(page,value,40,y,size,color)
+        else page.drawText(value,{x:40,y,size,font:heading?bold:body,color})
+      }
+      line('LOCALDOC     /     SAMPLE    026',552,12,true,blue)
+      line(zh?'项目服务合同':'Service Agreement',498,30,true)
+      page.drawLine({start:{x:40,y:476},end:{x:480,y:476},color:blue,thickness:2})
+      const fee=revised?'18,500':'12,500', term=revised?'15':'30'
+      line(zh?'第一条　服务费用':'01    Project fee',430,17,true,blue)
+      line(zh?'本项目含税服务费为人民币'+fee+'元。':'Total fee: USD '+fee+'.00 including tax.',395)
+      line(zh?'第二条　付款期限':'02    Payment terms',336,17,true,blue)
+      line(zh?'甲方应在验收后'+term+'日内支付全部款项。':'Payment is due within '+term+' days of delivery.',301)
+      line(zh?'第三条　使用权转让':'03    Usage rights',242,17,true,blue)
+      line(zh?'甲方'+(revised?'':'不')+'得向第三方转让使用权。':'The client may '+(revised?'':'not ')+'transfer the license.',207)
+      if(revised) line(zh?'转让前须书面通知乙方。':'Written notice is required.',176)
+      page.drawLine({start:{x:40,y:96},end:{x:480,y:96},color:rgb(.8,.84,.92)})
+      line(zh?'虚构合同示例，仅供体验文字对比功能。':'Fictional example    /    For review only',61,12,false,blue)
+      const name = revised?t('服务合同 · 修订稿.pdf','Agreement - revised.pdf'):t('服务合同 · 原稿.pdf','Agreement - original.pdf')
+      return new File([Uint8Array.from(await pdf.save())],name,{type:'application/pdf'})
+    }))
+  }
   if(tool==='compress'){
     const pdf = await PDFDocument.create()
     const png = await pdf.embedPng(await (await picture(0)).arrayBuffer())

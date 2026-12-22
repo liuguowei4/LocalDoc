@@ -9,10 +9,13 @@ export type Page = {
   heightPt: number
 }
 
+// PDF.js can put a word space or line break in a separate, empty text item.
+export type TextRun = Run & { separatorBefore?: string }
+
 export type Source = {
   count: number
   render: (index: number) => Promise<Page>
-  inspect: (index: number) => Promise<{ runs: Run[]; needsOcr: boolean }>
+  inspect: (index: number) => Promise<{ runs: TextRun[]; needsOcr: boolean }>
   readText?: (index: number) => Promise<string>
 }
 
@@ -100,10 +103,15 @@ async function openPdf(file: File, signal: AbortSignal): Promise<Source> {
       const page = await doc.getPage(index + 1)
       const { viewport } = viewportFor(page)
       const [text, ops] = await Promise.all([page.getTextContent(), page.getOperatorList()])
-      const runs: Run[] = []
+      const runs: TextRun[] = []
+      let separator = ''
       const scale = Math.hypot(viewport.transform[0], viewport.transform[1])
       for (const item of text.items) {
-        if (!('str' in item) || !item.str.trim()) continue
+        if (!('str' in item)) continue
+        if (!item.str.trim()) {
+          separator += item.str + (item.hasEOL ? '\n' : '')
+          continue
+        }
         const style = text.styles[item.fontName]
         const [a, b, c, d, tx, ty] = pdfjs.Util.transform(viewport.transform, item.transform)
         const angle = Math.atan2(b, a) + (style.vertical ? Math.PI / 2 : 0)
@@ -123,6 +131,7 @@ async function openPdf(file: File, signal: AbortSignal): Promise<Source> {
         }
         runs.push({
           text: item.str,
+          separatorBefore: separator || undefined,
           x: tx * cos + ty * sin,
           y: ty * cos - tx * sin - size * ascent,
           w,
@@ -130,6 +139,7 @@ async function openPdf(file: File, signal: AbortSignal): Promise<Source> {
           angle,
           advances: sum ? advances.map((v) => v / sum * w) : undefined,
         })
+        separator = item.hasEOL ? '\n' : ''
       }
       const needsOcr = !runs.length || ops.fnArray.some((op: number) => pixelOps.has(op))
       page.cleanup()

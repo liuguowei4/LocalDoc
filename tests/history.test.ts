@@ -46,6 +46,9 @@ describe('IndexedDB metadata only',()=>{
   it('counts OCR exports without claiming that extracting text is compression',()=>{
     expect(summarize([{ ...example, tool: 'ocr', names:['scan.pdf'], created:1, id:1 }])).toEqual({count:1,saved:0})
   })
+  it('counts both compared files but excludes report size from compression savings',()=>{
+    expect(summarize([{...example,tool:'compare',created:1,id:1}])).toEqual({count:2,saved:0})
+  })
   it('formats actual saved bytes',()=>{
     expect(formatBytes(0)).toBe('0 B')
     expect(formatBytes(48.5*1024*1024)).toBe('48.5 MB')

@@ -1,19 +1,19 @@
-import { ArrowLeftRight, FileStack, FileDown, FileImage, Files, Images, Minimize2, ScanText, ScanLine, Stamp, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, FileStack, FileDown, FileImage, Files, Images, Minimize2, ScanText, ScanLine, Stamp, GitCompareArrows, type LucideIcon } from 'lucide-react'
 import { titles, type Tool } from '@/lib/history'
 import { t } from '@/lib/i18n'
 
 export const toolIcons = {
   pdf: FileStack, compress: FileDown, toImages: FileImage, toPdf: Files,
-  images: Images, ocr: ScanText, redact: ScanLine, watermark: Stamp,
+  images: Images, ocr: ScanText, redact: ScanLine, watermark: Stamp, compare: GitCompareArrows,
 } satisfies Record<Tool, LucideIcon>
 
 // Tool keys stay stable for bookmarks, open editors and IndexedDB records.
 // Only sections are exposed as top-level navigation and search results.
-export const sections = ['pdf','convert','compress','ocr','redact','watermark'] as const
+export const sections = ['pdf','convert','compress','compare','ocr','redact','watermark'] as const
 export type Section = typeof sections[number]
 export const sectionModes = {
   pdf:['pdf'], convert:['toPdf','toImages'], compress:['images','compress'],
-  ocr:['ocr'], redact:['redact'], watermark:['watermark'],
+  ocr:['ocr'], redact:['redact'], watermark:['watermark'], compare:['compare'],
 } as const satisfies Record<Section, readonly Tool[]>
 
 export function sectionFor(tool: Tool): Section {
@@ -82,6 +82,11 @@ function tool(source: typeof oneDoc, short: [string,string], description: [strin
 }
 
 export const toolbox = {
+  compare: tool({...oneDoc, multiple:true,
+    get hint(){return t('可混选 PDF、JPG、PNG 和 WebP','Choose two PDFs or images, in any combination')},
+  }, ['逐字核对合同，定位增删和修改','Check wording, amounts and signatures side by side'],
+    ['左侧放原稿，右侧放修订稿。逐字对比合同，或查看签章、手写和版面变化。','Compare the original on the left with the revision on the right. Check text, signatures and layout.'],
+    '图片对比 PDF对比 合同对比 合同审查 文字对比 差异 比较 修订 版本 签章 逐字 对照 diff compare comparison contract changes revision image pdf'),
   pdf: tool(pdfFiles, ['编排、旋转或删除页面', 'Reorder, rotate or remove pages'],
     ['自由调整页面顺序、旋转或删除页面，轻松合并与拆分 PDF。', 'Reorder, rotate or remove pages, then merge or split your PDFs.'],
     '合并 拆分 分割 旋转 提取页面 排序 删页 merge split combine organize pdf'),
@@ -110,7 +115,7 @@ export const toolbox = {
     '打码 隐私 脱敏 马赛克 手机号 身份证 模糊 涂黑 redact mask blur privacy'),
   watermark: tool(oneDoc,['标注用途和有效日期','Add a purpose and expiry date'],
     ['在图片或 PDF 上平铺用途水印。水印不会隐藏隐私信息，分享前请检查内容。','Repeat a watermark across images or PDF pages. A watermark leaves personal details visible. Check before sharing.'],
-    '水印 证件 身份证 用途 复印件 版权 日期 watermark stamp id copy date'),
+    '图片与PDF水印 图片水印 PDF水印 证件水印 身份证 用途 复印件 版权 日期 image & pdf watermark stamp id copy date'),
 }
 
 export function accepts(tool: Tool|'home', file: Pick<File,'name'|'type'|'size'>) {
@@ -128,6 +133,7 @@ export function matchingTools(query:string, files:File[] = [], recent:Tool[] = [
   const result:Tool[]=[]
   for (const section of sections) {
     if (files.length) {
+      if(section==='compare' && files.length>2) continue
       const key = modeForFiles(section,files)
       if(key && (files.length===1 || toolbox[key].input.multiple)) result.push(key)
       continue

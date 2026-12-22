@@ -43,6 +43,7 @@ function prepare(input: HTMLCanvasElement) {
 type Progress = (stage: ScanStage, percent: number) => void
 type Output =
   | { kind: 'masks'; report: (page: number, masks: Mask[]) => void }
+  | { kind: 'runs'; report: (page: number, runs: Run[]) => void }
   | { kind: 'text'; report: (page: number, text: string) => void }
 
 export function recognizePages(
@@ -95,7 +96,7 @@ export async function runOcr(
       signal.throwIfAborted()
       const input = prepare(canvas)
       const result = await Promise.race([
-        worker.recognize(input, {}, output.kind === 'masks' ? { blocks: true } : { text: true }),
+        worker.recognize(input, {}, output.kind === 'text' ? { text: true } : { blocks: true }),
         failure,
       ])
       signal.throwIfAborted()
@@ -103,7 +104,8 @@ export async function runOcr(
         output.report(index, result.data.text.trim())
       } else {
         const runs = wordRuns(result.data.blocks ?? [], input.width / canvas.width, input.height / canvas.height)
-        output.report(index, scanRuns(runs))
+        if (output.kind === 'runs') output.report(index, runs)
+        else output.report(index, scanRuns(runs))
       }
     }
   } finally {

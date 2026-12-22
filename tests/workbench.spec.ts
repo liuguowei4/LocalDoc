@@ -12,21 +12,21 @@ async function exported(page:Page,name:string){
 test('首页筛选兼容工具，搜索支持中英文快捷键和键盘选择',async({page})=>{
   await page.goto('/')
   const grid=page.locator('.home-grid')
-  await expect(grid.getByRole('button')).toHaveCount(6)
+  await expect(grid.getByRole('button')).toHaveCount(7)
   const nav=page.getByRole('navigation')
-  for(const label of ['图片与 PDF 互转','图片与 PDF 压缩']){
+  for(const label of ['图片与 PDF 互转','图片与 PDF 压缩','图片与 PDF 水印','图片与 PDF 对比']){
     await expect(grid.getByText(label,{exact:true})).toHaveCount(1)
     await expect(nav.getByText(label,{exact:true})).toHaveCount(1)
   }
   await page.keyboard.press('Control+k')
   const modal=page.getByRole('dialog')
-  await expect(modal.getByRole('option')).toHaveCount(6)
+  await expect(modal.getByRole('option')).toHaveCount(7)
   await page.keyboard.press('ArrowDown')
   await expect(modal.getByRole('option').nth(1)).toHaveAttribute('aria-selected','true')
   await modal.getByRole('combobox').fill('watermark')
   await expect(modal.getByRole('option')).toHaveCount(1)
   await page.keyboard.press('Enter')
-  await expect(page.locator('h1')).toHaveText('证件水印')
+  await expect(page.locator('h1')).toHaveText('图片与 PDF 水印')
   await page.getByRole('navigation').getByText('工具首页').click()
   await page.getByRole('button',{name:/搜索工具/}).click()
   await modal.getByRole('combobox').fill('无法匹配')
@@ -42,7 +42,7 @@ test('首页筛选兼容工具，搜索支持中英文快捷键和键盘选择',
     for (const name of ['a.png','b.png'])dataTransfer.items.add(new File([bytes],name,{type:'image/png'}))
     el.dispatchEvent(new DragEvent('drop',{bubbles:true,dataTransfer}))
   })
-  await expect(modal.getByRole('group').getByRole('button')).toHaveCount(2)
+  await expect(modal.getByRole('group').getByRole('button')).toHaveCount(3)
   await modal.getByText('图片与 PDF 互转',{exact:true}).click()
   await expect(page.locator('h1')).toHaveText('图片与 PDF 互转')
   await expect(page.getByRole('button',{name:'图片转 PDF',exact:true})).toHaveAttribute('aria-pressed','true')
@@ -96,7 +96,7 @@ test('全部工具示例在小屏中英文可用',async({page},info)=>{
   await page.goto('/')
   const errors:string[]=[]
   page.on('pageerror',error=>errors.push(error.message))
-  const ready:Record<string,string>={compress:'导出压缩 PDF',toPdf:'导出 PDF',toImages:'下载当前页',ocr:'导出 TXT',watermark:'导出水印 PDF'}
+  const ready:Record<string,string>={compress:'导出压缩 PDF',toPdf:'导出 PDF',toImages:'下载当前页',ocr:'导出 TXT',watermark:'导出水印 PDF',compare:'导出对比报告'}
   for(const [name,label] of Object.entries(ready)){
     await page.goto('/#'+name)
     await page.getByRole('button',{name:'试用示例'}).click()

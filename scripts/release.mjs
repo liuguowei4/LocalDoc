@@ -32,8 +32,12 @@ const portable = {
 2. 推荐用近期版本的桌面 Chrome 或 Edge 打开。选择任一工具，点「试用示例」即可体验。
 3. 右上角可切换中英文。关闭或刷新前请先导出，分享脱敏文件前请逐页复核。
 
-批量压缩时，打开「图片与 PDF 压缩」并拖入多份 PDF。默认分别压缩并打包为 ZIP。
-如需单份 PDF，请选「合并压缩」。图片和 PDF 请分批添加。将导出的 ZIP 解压到新文件夹，避免覆盖原件。
+核对合同，打开「图片与 PDF 对比」，选择原稿和修订稿，可混选 PDF 和图片。
+「文字差异」逐字对比整份文档，点击差异跳到对应页。「画面差异」只比较当前两页。
+图片和扫描件会在本机进行 OCR，可能漏字或误识。请复核原件，妥善保管含原文的 TXT 报告。
+
+批量压缩时，打开「图片与 PDF 压缩」，请分批添加图片和 PDF。多份 PDF 默认分别压缩并打包为 ZIP。
+如需单份 PDF，请选「合并压缩」。将导出的 ZIP 解压到新文件夹，避免覆盖原件。
 
 无需安装、启动服务或连接网络。若系统默认用编辑器打开，请右键选择浏览器。
 历史记录可能包含文件名。在共享设备上，可在设置中关闭记录并在历史页清空。
@@ -43,8 +47,13 @@ const portable = {
 3. Switch languages at the top right. Export before closing or refreshing.
    Check every page of redacted documents before sharing.
 
-Drop several PDFs into Image & PDF Compressor to export separate files in a ZIP.
-Choose Merge PDFs for a single output. Add images and PDFs in separate batches.
+Open Image & PDF Compare and choose any two PDFs or images. Text changes compares
+the entire pair of documents. Select a change to jump to the corresponding pages.
+Visual changes compares only the two selected pages. Check OCR against the originals.
+Store TXT reports carefully because they can contain sensitive excerpts.
+
+In Image & PDF Compressor, add images and PDFs in separate batches.
+Multiple PDFs export as separate files in a ZIP. Choose Merge PDFs for a single output.
 Extract the exported ZIP to a new folder to avoid overwriting originals.
 
 No setup, server or internet connection is required. If a text editor opens,
@@ -62,7 +71,7 @@ const demoFiles = readdirSync('docs').filter(name => /^demo\.(gif|png)$/.test(na
 collect(source,['src/','tests/','docs/RECORDING.md',...demoFiles,'scripts/','public/favicon.svg','src-tauri/capabilities/','src-tauri/icons/','src-tauri/src/',
   'src-tauri/Cargo.toml','src-tauri/build.rs','src-tauri/tauri.conf.json','.dockerignore','.gitignore','.gitattributes','index.html','Dockerfile','nginx.conf',
   'package.json','package-lock.json','vite.config.ts','tsconfig.json','playwright.config.ts','components.json','README.md','LICENSE',
-  'docs/demo-en.png','docs/RELEASE.md','.github/workflows/release.yml'])
+  'docs/demo-en.png','docs/demo-compare.png','docs/RELEASE.md','.github/workflows/release.yml'])
 mkdirSync('releases',{recursive:true})
 const sums=[]
 for (const [label, files] of Object.entries({portable,web,source})){

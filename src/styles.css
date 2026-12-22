@@ -218,6 +218,12 @@ main {max-width:1280px;padding:clamp(32px,5.3vh,62px) var(--gutter) 50px;margin:
 .home-grid .tool-card:hover .tool-link {color:var(--primary)}
 .home-grid .tool-card p {font-size:13px;line-height:1.52;margin-top:5px}
 .home-grid .tool-card h3 {line-height:1.45}
+.home-grid .compare-card {grid-column:1/-1;background:linear-gradient(105deg,var(--card),var(--zone))}
+.home .home-grid .compare-card {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:3px 15px;padding:14px 20px}
+.home .compare-card .mini-art {grid-row:1/3;margin:0;width:48px}
+.home .compare-card .tool-link {display:block;position:static;grid-column:3;grid-row:1/3;color:var(--primary)}
+.home .compare-card p {margin:0}
+.home .compare-card h3::after {content:"NEW";display:inline-block;margin-left:9px;font:bold 10px/1.5 Arial;color:var(--primary);background:var(--accent);padding:1px 6px;border-radius:6px;vertical-align:middle}
 .recent-tools,.recent-tools>* {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .recent-tools {margin-top:20px}
 .recent-tools h2 {font-size:13px;color:var(--muted-foreground);margin-right:4px}

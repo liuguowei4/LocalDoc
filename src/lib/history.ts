@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { useEffect, useState } from 'react'
 import { t } from './i18n'
 
-export const toolKeys = ['pdf', 'compress', 'toImages', 'toPdf', 'images', 'ocr', 'redact', 'watermark'] as const
+export const toolKeys = ['pdf', 'compress', 'toImages', 'toPdf', 'images', 'ocr', 'redact', 'watermark', 'compare'] as const
 export type Tool = typeof toolKeys[number]
 export type Task = { tool: Tool; names: string[]; inputBytes: number; outputBytes: number }
 export type Entry = Task & { id: number; created: number }
@@ -17,7 +17,8 @@ export const titles = {
   get toImages() { return t('PDF 转图片', 'PDF to Images') },
   get toPdf() { return t('图片转 PDF', 'Images to PDF') },
   get ocr() { return t('OCR 文字提取', 'Extract Text (OCR)') },
-  get watermark() { return t('证件水印', 'Watermark') },
+  get watermark() { return t('图片与 PDF 水印', 'Image & PDF Watermark') },
+  get compare() { return t('图片与 PDF 对比', 'Image & PDF Compare') },
   get redact() { return t('智能打码脱敏', 'Smart Redaction') },
   get images() { return t('图片压缩与转换', 'Image Compressor') },
   get history() { return t('历史记录', 'History') },
@@ -73,9 +74,9 @@ export async function readTasks() {
   return rows.reverse() as Entry[]
 }
 
-// Text extraction discards the document layout. It isn't a compressed copy.
+// Reports and extracted text are not compressed copies.
 export function savedBytes(task: Task) {
-  return task.tool === 'ocr' ? 0 : Math.max(0, task.inputBytes - task.outputBytes)
+  return task.tool === 'ocr' || task.tool === 'compare' ? 0 : Math.max(0, task.inputBytes - task.outputBytes)
 }
 export function summarize(entries: Entry[]) {
   return entries.reduce((sum, task) => ({
