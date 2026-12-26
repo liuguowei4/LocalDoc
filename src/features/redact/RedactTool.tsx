@@ -1,15 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import {
-  AlertCircle, ChevronDown, CreditCard, Download, FileImage, FileText, IdCard,
+  AlertCircle, CreditCard, FileImage, FileText, IdCard,
   LoaderCircle, Mail, Phone, RefreshCw, Scan, ScanText, ShieldCheck, Wallet, X,
 } from 'lucide-react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { downloadBlob, formatBytes } from '@/lib/files'
-import { recordTask } from '@/lib/history'
+import { formatBytes } from '@/lib/files'
 import { t as translate, useI18n } from '@/lib/i18n'
 import { categoryLabels, mergeMasks, type Category, type Mask } from './detection'
-import { exportRedacted, paint, type Output, type Style } from './masks'
+import { paint, type Style } from './masks'
+import { RasterExportControls } from './RasterExportControls'
+import { useRasterExport } from './useRasterExport'
 import { Preview } from './Preview'
 import { isPdf, openSource, scanSource, type ScanStage, type Source } from './source'
 
@@ -62,21 +62,19 @@ export default function RedactTool({ files, onAdd, onReset, onEdited }: Props) {
   const kinds = Object.keys(labels) as Category[]
   const styles = { black: t('纯黑遮罩', 'Black'), mosaic: t('马赛克', 'Mosaic'), blur: t('高斯模糊', 'Blur') }
   const file = files[0]
-  const pdf = isPdf(file)
-  const FileIcon = pdf ? FileText : FileImage
+  const FileIcon = isPdf(file) ? FileText : FileImage
   const [source, setSource] = useState<Source>()
   const [failure, setFailure] = useState<'protected' | 'unreadable'>()
   const [index, setIndex] = useState(0)
   const [style, setStyle] = useState<Style>('black')
-  const [output, setOutput] = useState<Output>(pdf ? 'pdf' : 'png')
   const [model, dispatch] = useReducer(edit, { pages: [], steps: [] })
   const [excluded, setExcluded] = useState<Category[]>([])
   const [restart, setRestart] = useState(0)
   const [progress, setProgress] = useState<{ stage: ScanStage; value: number } | null>({ stage: { kind: 'prepare' }, value: 0 })
-  const [saving, setSaving] = useState<number>()
+  const [previewIndex, setPreviewIndex] = useState<number>()
+  const preview = useRef<HTMLDivElement>(null)
   const [warning, setWarning] = useState<'incomplete' | 'stopped'>()
   const scan = useRef<AbortController | null>(null)
-  const save = useRef<AbortController | null>(null)
 
   useEffect(() => {
     const lifetime = new AbortController()
@@ -85,10 +83,7 @@ export default function RedactTool({ files, onAdd, onReset, onEdited }: Props) {
     }).catch((error) => {
       if (!lifetime.signal.aborted) setFailure(error?.name === 'PasswordException' ? 'protected' : 'unreadable')
     })
-    return () => {
-      save.current?.abort()
-      lifetime.abort()
-    }
+    return () => lifetime.abort()
   }, [file])
 
   useEffect(() => {
@@ -109,37 +104,40 @@ export default function RedactTool({ files, onAdd, onReset, onEdited }: Props) {
     return () => controller.abort()
   }, [source, restart])
 
-  const busy = saving !== undefined
+  const pages = useMemo(() => excluded.length
+    ? model.pages.map((page) => page.filter((mask) => !excluded.includes(mask.kind)))
+    : model.pages, [model.pages, excluded])
+  const exporter = useRasterExport({
+    tool: 'redact', file, source, index,
+    overlay: (ctx, i) => paint(ctx, pages[i] ?? empty, style),
+  })
+  const { busy } = exporter
   const modified = busy || model.steps.length > 0 || excluded.length > 0 || style !== 'black'
     || model.pages.some(items=>items?.some(mask=>mask.kind==='manual'))
   useEffect(()=>onEdited(modified),[onEdited,modified])
   const scanning = progress !== null
-  const pages = useMemo(() => excluded.length
-    ? model.pages.map((page) => page.filter((mask) => !excluded.includes(mask.kind)))
-    : model.pages, [model.pages, excluded])
   const active = pages[index] ?? empty
   const total = pages.reduce((sum, page) => sum + page.length, 0)
   const counts = new Map<Category, number>()
   model.pages.forEach((page) => page.forEach(({kind}) => counts.set(kind, (counts.get(kind) ?? 0) + 1)))
 
-  async function download() {
-    if (!source || busy || scanning) return
-    const controller = new AbortController()
-    save.current = controller
-    setSaving(0)
-    try {
-      const blob = await exportRedacted(source, index, pages, style, output, setSaving, controller.signal)
-      if (controller.signal.aborted) return
-      const base = file.name.replace(/\.[^.]+$/, '')
-      const suffix = output === 'png' && source.count > 1 ? '-p' + (index + 1) : ''
-      downloadBlob(blob, base + translate('-已脱敏', '-redacted') + suffix + '.' + output)
-      toast.success(translate('已导出脱敏文件 · ', 'Redacted file exported · ') + formatBytes(blob.size))
-      await recordTask({ tool: 'redact', names: [file.name], inputBytes: file.size, outputBytes: blob.size })
-    } catch {
-      if (!controller.signal.aborted) toast.error(translate('导出失败，请检查文件或减少页数后重试', 'Export failed. Check the file or try fewer pages.'))
-    } finally {
-      if (!controller.signal.aborted) setSaving(undefined)
+  const hasMasks = exporter.all ? total > 0 : active.length > 0
+  const unmarked = exporter.count - pages.filter(page => page.length > 0).length
+  // A page can become unmarked when the user hides a category or stops OCR early.
+  let reviewIndex: number | undefined
+  if (!scanning && total && (exporter.all ? unmarked : !hasMasks)) {
+    for (let step = 1; step < exporter.count; step++) {
+      const other = (index + step) % exporter.count
+      if (exporter.all ? !pages[other]?.length : pages[other]?.length) {
+        reviewIndex = other
+        break
+      }
     }
+  }
+
+  function reviewPage(page: number) {
+    setIndex(page)
+    preview.current?.scrollIntoView({ block: 'nearest' })
   }
 
   return (
@@ -159,8 +157,8 @@ export default function RedactTool({ files, onAdd, onReset, onEdited }: Props) {
             : t('文件无法打开，请检查文件格式或更换文件。', 'Could not open the file. Check its format or try another file.')}
         </div>
       ) : !source ? <LoaderCircle aria-label={t('打开文件', 'Opening file')} className="mx-auto mt-12 size-7 animate-spin text-primary"/> : (
-        <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_278px]">
-          <Preview source={source} index={index} navigate={setIndex} style={style} masks={active} locked={busy}
+        <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <Preview ref={preview} onReady={setPreviewIndex} source={source} index={index} navigate={setIndex} style={style} masks={active} locked={busy}
             add={(mask) => {
               setExcluded((prev) => prev.filter((kind) => kind !== 'manual'))
               dispatch({ type: 'add', page: index, mask })
@@ -172,7 +170,7 @@ export default function RedactTool({ files, onAdd, onReset, onEdited }: Props) {
               dispatch({ type: 'undo' })
             }}
           />
-          <aside className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs">
+          <aside className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">{t('敏感信息', 'Sensitive data')}</h2>
               <span className="shrink-0 rounded-full bg-accent px-2 py-1 text-xs font-medium text-primary">{t('已标记 ' + total + ' 处', total + ' marked')}</span>
@@ -232,31 +230,27 @@ export default function RedactTool({ files, onAdd, onReset, onEdited }: Props) {
                 ))}
               </div>
             </div>
-            <div className="mt-auto space-y-3 border-t border-border pt-4">
-              <label className="flex items-center justify-between gap-2 text-sm font-semibold">
-                {t('导出格式', 'Format')}
-                <span className="relative">
-                  <select className="appearance-none rounded-lg border border-border bg-card py-2 pr-7 pl-2 text-xs font-normal"
-                    value={output} disabled={busy} onChange={(event) => setOutput(event.target.value as Output)}>
-                    <option value="pdf">{t('PDF · 全部页面', 'PDF · All pages')}</option>
-                    <option value="png">{t('PNG · 当前页', 'PNG · Current page')}</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute top-2.5 right-2 size-3.5"/>
-                </span>
-              </label>
-              <Button className="w-full" onClick={download} disabled={scanning || busy || !(output === 'pdf' ? total : active.length)}>
-                {busy ? <><LoaderCircle className="animate-spin"/>{t('正在导出', 'Exporting')} {saving} / {output === 'pdf' ? source.count : 1}</>
-                  : <><Download/>{t('导出脱敏', 'Export redacted')} {output.toUpperCase()}</>}
-              </Button>
-              {!scanning && !busy && !(output === 'pdf' ? total : active.length) && (
-                <p className="text-xs text-muted-foreground">{t('当前未标记内容，请先在预览中框选。', 'No masks selected. Draw a mask on the preview first.')}</p>
+            <RasterExportControls state={exporter} disabled={scanning || !hasMasks || previewIndex !== index}>
+              {!scanning && !busy && (!hasMasks || (exporter.all && unmarked > 0)) && (
+                <div role="status" className="flex items-start gap-2 rounded-lg bg-amber-500/10 p-2.5 text-xs leading-5 text-amber-800 dark:text-amber-300">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0"/>
+                  <div>
+                    {!total ? t('请先在预览中框选要遮盖的内容。', 'Draw a mask on the preview to enable export.')
+                      : !exporter.all ? t('当前页没有遮罩，请手动框选或切换页面。', 'No masks on this page. Draw a mask or switch pages.')
+                        : t('有 ' + unmarked + ' 页没有遮罩，将保留原画面。', unmarked + (unmarked === 1 ? ' page has' : ' pages have') + ' no masks and will remain visible.')}
+                    {reviewIndex !== undefined && <button type="button"
+                      className="block font-medium underline underline-offset-2" onClick={() => reviewPage(reviewIndex)}>
+                      {t('查看第 ' + (reviewIndex + 1) + ' 页', 'Review page ' + (reviewIndex + 1))}
+                    </button>}
+                  </div>
+                </div>
               )}
-              <p className="flex gap-1.5 text-xs leading-5 text-muted-foreground">
-                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"/>
-                {t('所有样式均先覆盖原像素，导出不含文字层。自动识别可能漏检，请逐页核对。',
-                  'Every style replaces the original pixels. Exports contain no text layer. Check each page for anything the scan missed.')}
-              </p>
-            </div>
+            </RasterExportControls>
+            <p className="flex gap-1.5 text-xs leading-5 text-muted-foreground">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"/>
+              {t('仅遮盖已框选的区域，导出不含文字层。自动识别可能漏检，请逐页核对。',
+                'Only masked areas are covered. Exports have no text layer. Review every page for missed details.')}
+            </p>
           </aside>
         </div>
       )}

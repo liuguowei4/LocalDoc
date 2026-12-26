@@ -1,5 +1,7 @@
 import { chromium, expect } from '@playwright/test'
 import { unzipSync } from 'fflate'
+import { PDFDocument, rgb } from 'pdf-lib'
+import pngjs from 'pngjs'
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, rmdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
@@ -59,6 +61,8 @@ try {
   await nav('Smart Redaction')
   await sample()
   await page.getByText('5 marked', {exact:true}).waitFor()
+  const redactFormat = page.getByRole('combobox',{name:'Export format',exact:true})
+  await expect(redactFormat).toHaveValue('pdf')
   assert.equal((await download('Export redacted PDF')).toString('ascii',0,5),'%PDF-')
   console.log('Redacted PDF passed')
   const bytes = await page.evaluate(() => {
@@ -71,7 +75,31 @@ try {
   })
   await page.locator('input[type=file]').setInputFiles({name:'scan.png',mimeType:'image/png',buffer:Buffer.from(bytes,'base64')})
   await page.getByText('1 marked',{exact:true}).waitFor({timeout:45000})
+  await expect(redactFormat).toHaveValue('pdf')
   console.log('OCR with bundled language data passed')
+  const contract = await PDFDocument.create()
+  const pageHeights = [120,180]
+  for (const height of pageHeights) {
+    contract.addPage([300,height]).drawText('13800138000',{x:30,y:50,size:20,color:rgb(0,0,1)})
+  }
+  await page.locator('input[type=file]').setInputFiles({name:'contract.pdf',mimeType:'application/pdf',buffer:Buffer.from(await contract.save())})
+  await page.getByText('2 marked',{exact:true}).waitFor()
+  await button('Next page').click()
+  await redactFormat.selectOption('pdf-current')
+  const redacted = await PDFDocument.load(await download('Export redacted PDF'))
+  assert.deepEqual(redacted.getPages().map(p=>p.getSize()),[{width:300,height:180}])
+  await redactFormat.selectOption('png-all')
+  const masked = unzipSync(await download('Download ZIP'))
+  assert.deepEqual(Object.keys(masked),['contract-redacted-p001.png','contract-redacted-p002.png'])
+  for (const [i, data] of Object.values(masked).entries()) {
+    const png = pngjs.PNG.sync.read(Buffer.from(data))
+    assert.deepEqual([png.width,png.height],[600,pageHeights[i]*2])
+    // Blue text on white can only turn solid black when the correct page's mask is applied.
+    const start = ((png.height-2*60)*png.width+2*40)*4
+    const stripe = png.data.subarray(start,start+160*4)
+    assert.ok(stripe.every((v,j)=>v===(j%4===3?255:0)), 'Missing redaction on page '+(i+1))
+  }
+  console.log('Redacted current-page PDF and numbered PNG archive with page-specific masks passed')
   await nav('Image & PDF Compressor')
   await selected('Image compression')
   await button('PDF compression').click()
@@ -109,7 +137,35 @@ try {
   await nav('Image & PDF Watermark')
   await sample()
   await button('Rental').click()
+  const wmFormat = page.getByRole('combobox',{name:'Export format',exact:true})
+  await expect(wmFormat).toHaveValue('pdf')
   assert.equal((await download('Export watermarked PDF')).toString('ascii',0,5),'%PDF-')
+  await button('Close file').click()
+  const originalPng = Buffer.from(bytes,'base64')
+  const width = originalPng.readUInt32BE(16), height = originalPng.readUInt32BE(20)
+  await page.locator('input[type=file]').setInputFiles({name:'watermark.png',mimeType:'image/png',buffer:originalPng})
+  await expect(wmFormat).toHaveValue('pdf')
+  await expect(button('Export watermarked PDF')).toBeEnabled()
+  const markedPdf = await PDFDocument.load(await download('Export watermarked PDF'))
+  assert.deepEqual(markedPdf.getPages().map(p=>p.getSize()),[{width:width*.75,height:height*.75}])
+  await wmFormat.selectOption('png')
+  await expect(button('Export watermarked PNG')).toBeEnabled()
+  const markedPng = await download('Export watermarked PNG')
+  assert.equal(markedPng.toString('ascii',1,4),'PNG')
+  assert.deepEqual([markedPng.readUInt32BE(16),markedPng.readUInt32BE(20)],[width,height])
+  console.log('Watermarked image exported directly as both one-page PDF and PNG')
+  await button('Close file').click()
+  await page.locator('input[type=file]').setInputFiles({name:'pages.pdf',mimeType:'application/pdf',buffer:Buffer.from(pdfs[0])})
+  await expect(wmFormat).toHaveValue('pdf')
+  await button('Next page').click()
+  await wmFormat.selectOption('pdf-current')
+  const currentPdf = await PDFDocument.load(await download('Export watermarked PDF'))
+  assert.equal(currentPdf.getPageCount(),1)
+  await wmFormat.selectOption('png-all')
+  const pages = unzipSync(await download('Download ZIP'))
+  assert.deepEqual(Object.keys(pages),['pages-watermarked-p001.png','pages-watermarked-p002.png','pages-watermarked-p003.png'])
+  assert.ok(Object.values(pages).every(data=>Buffer.from(data).toString('ascii',1,4)==='PNG'))
+  console.log('Watermarked current-page PDF and numbered all-page PNG archive passed')
   await nav('Extract Text (OCR)')
   await sample()
   const result=page.getByRole('textbox',{name:'Extracted text'})

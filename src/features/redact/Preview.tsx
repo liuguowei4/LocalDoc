@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type Ref } from 'react'
 import { ChevronLeft, ChevronRight, Hand, LoaderCircle, Minus, Plus, Scan, Undo2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n'
@@ -100,6 +100,8 @@ function Editor({ original, masks, style, draw, locked, add, remove }: EditorPro
 }
 
 type Props = Omit<EditorProps, 'draw'> & {
+  ref: Ref<HTMLDivElement>
+  onReady: (index?: number) => void
   source: Source
   index: number
   navigate: (index: number) => void
@@ -107,7 +109,7 @@ type Props = Omit<EditorProps, 'draw'> & {
   canUndo: boolean
 }
 
-export function Preview({ source, index, navigate, undo, canUndo, ...editor }: Props) {
+export function Preview({ ref, onReady, source, index, navigate, undo, canUndo, ...editor }: Props) {
   const { t } = useI18n()
   const [preview, setPreview] = useState<{index: number; canvas: HTMLCanvasElement}>()
   const [failed, setFailed] = useState(false)
@@ -118,16 +120,19 @@ export function Preview({ source, index, navigate, undo, canUndo, ...editor }: P
 
   useEffect(() => {
     let active = true
+    onReady(undefined)
     setFailed(false)
     viewport.current?.scrollTo(0, 0)
     source.render(index).then(({canvas}) => {
-      if (active) setPreview({ index, canvas })
+      if (!active) return
+      setPreview({ index, canvas })
+      onReady(index)
     }).catch(() => { if (active) setFailed(true) })
     return () => { active = false }
-  }, [source, index])
+  }, [source, index, onReady])
 
   return (
-    <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+    <div ref={ref} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-1 border-b border-border p-2.5">
         <div className="flex items-center gap-1">
           <Button size="sm" variant={draw ? 'secondary' : 'ghost'} className={draw ? 'bg-accent text-primary' : ''} onClick={() => setDraw(true)} aria-pressed={draw}>

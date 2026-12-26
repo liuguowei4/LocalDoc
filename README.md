@@ -2,17 +2,21 @@
   <img src="./public/favicon.svg" width="68" alt="LocalDoc" />
   <h1>LocalDoc</h1>
   <p><strong>🟢 100% Local & Offline · Zero Cloud Upload</strong><br/>100% 本地离线处理 · 文件不离开你的设备</p>
-  <p>一个 HTML 文件，七个离线工具。逐字对比合同，批量压缩 PDF 和图片，合并拆分 PDF，图片与 PDF 互转，中英文 OCR，智能脱敏，图片与 PDF 水印。</p>
+  <p>一个 HTML 文件，七个离线工具。多页合同逐字对比，水印与脱敏支持单页或整份导出，还可合并拆分 PDF、图片与 PDF 互转、批量压缩和中英文 OCR。</p>
   <p>Open-Source Privacy-First Local PDF &amp; Document Toolkit — Free Alternative to Smallpdf &amp; Adobe Acrobat</p>
-  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.4.0">v1.4.0</a></strong> · Local &amp; offline · English / 简体中文 · MIT</p>
+  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.4.1">v1.4.1</a></strong> · Local &amp; offline · English / 简体中文 · MIT</p>
   <h3><a href="https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip">⬇ 下载便携版 · Download LocalDoc</a></h3>
   <p>解压后双击 <code>LocalDoc.html</code>，无需安装。<br/>Extract the ZIP and open <code>LocalDoc.html</code>. No setup required.</p>
   <p><a href="https://github.com/liuguowei4/LocalDoc/releases/latest">版本说明 / Release notes</a> · <a href="#quick-start">快速启动</a> · <a href="#features">功能演示</a> · <a href="#compare">工具对比</a> · <a href="#english">English</a> · <a href="./LICENSE">MIT License</a></p>
 </div>
 
-**「不得转让」少了一个「不」，你能一眼看出来吗？** v1.4.0 新增「图片与 PDF 对比」。放入两份合同，LocalDoc 会逐字比较整份文档。点击一处修改，左右两边分别跳到对应页，方便核对金额、期限和条款。
+**v1.4.1 · 只想发合同的第 3 页？** 在「图片与 PDF 水印」或「智能打码脱敏」中翻到第 3 页，选择「PDF · 当前页」就能单独保存。需要整份图片时，选择「PNG · 全部页面」，一次下载按页码排列的 ZIP。
 
-**Compare multi-page contracts offline.** Select a change to see the original and revised wording side by side, even when the page numbers differ. [English guide](#english)
+**New in v1.4.1** · Save one watermarked or redacted page as a PDF or PNG. Export the full document as one PDF or a ZIP of numbered PNGs. [English guide](#english)
+
+**「不得转让」少了一个「不」，你能一眼看出来吗？** 试试「图片与 PDF 对比」。放入两份合同，点击一处文字差异，左右两边会分别跳到对应页，方便核对金额、期限和条款。
+
+**Compare multi-page contracts offline.** Select a change to see the original and revised wording side by side, even when the page numbers differ.
 
 ![虚构服务合同的逐字对比，左侧显示原稿，右侧列出四处变化](./docs/demo-compare.png)
 
@@ -87,7 +91,7 @@ npm start
 
 运行 `npm run release`，可在 `releases/` 生成独立便携包、校验文件、源码包及供自托管的 `-web.zip`。只有自托管 Web 包需要用 Node.js 运行 `node scripts/serve.mjs`。随包提供的 `dist/index.html` 需要通过服务访问。
 
-用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查版本号、中英文合同对比报告、画面差异、其他工具的样例导出、历史记录及语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签（如 `v1.4.0`）并通过检查后发布便携 ZIP 和校验文件。
+用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查版本号、中英文合同对比报告、画面差异、水印和脱敏的单页 PDF 与多页 PNG 压缩包、其他工具的样例导出、历史记录及语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签（如 `v1.4.1`）并通过检查后发布便携 ZIP 和校验文件。
 
 <a id="features"></a>
 ## 七个本地工具
@@ -105,10 +109,23 @@ npm start
 | [图片与 PDF 互转](http://127.0.0.1:3000/#convert) | [图片转 PDF](http://127.0.0.1:3000/#toPdf) 可排序、旋转、设置纸张和边距。[PDF 转图片](http://127.0.0.1:3000/#toImages) 每次导入一份 PDF，选择页码及 72、108 或 144 dpi | 图片合成一份 PDF，每张图占一页，透明区域填白。PDF 页面导出为 JPG 或 PNG，可单张下载或打包 ZIP |
 | 图片与 PDF 压缩 | [图片压缩](http://127.0.0.1:3000/#images) 支持批量压缩、JPG / PNG / WebP 格式互转和滑动对比。[PDF 压缩](http://127.0.0.1:3000/#compress) 可为每份输出设置体积上限 | 单份 PDF 直接下载，多份输出打包为 ZIP。每张图片或每份 PDF 单独核验大小 |
 | [OCR 文字提取](http://127.0.0.1:3000/#ocr) | 读取图片或 PDF，逐页查看和校对，可切换整份 OCR | 复制文字或导出 UTF-8 TXT，不保留排版 |
-| [图片与 PDF 水印](http://127.0.0.1:3000/#watermark) | 选入职、租房、办理业务等用途或自定义文字，选填有效日期，调颜色、字号、角度、间距和不透明度 | 平铺水印，导出全部页面的扁平化 PDF 或当前页 PNG |
-| [智能打码脱敏](http://127.0.0.1:3000/#redact) | 每次打开一个 PDF 或图片。自动检测中国大陆手机号、18 位身份证号、邮箱、银行卡号和金额。逐项复核、手动补框，切换纯黑、马赛克或高斯模糊 | 全部页面扁平化为新 PDF，或把当前页导出为 PNG |
+| [图片与 PDF 水印](http://127.0.0.1:3000/#watermark) | 选入职、租房、办理业务等用途或自定义文字，选填有效日期，调颜色、字号、角度、间距和不透明度 | 带水印的扁平化 PDF 或 PNG，可选全部页面或当前页 |
+| [智能打码脱敏](http://127.0.0.1:3000/#redact) | 每次打开一个 PDF 或图片。自动检测中国大陆手机号、18 位身份证号、邮箱、银行卡号和金额。逐项复核、手动补框，切换纯黑、马赛克或高斯模糊 | 遮盖已框选区域，按全部页面或当前页导出扁平化 PDF 或 PNG |
 
 在[历史记录](http://127.0.0.1:3000/#history)中可按文件名搜索、按工具筛选，查看导出时间、体积变化和累计统计。支持单条删除或全部清空。
+
+### 水印和脱敏怎么导出？
+
+打开图片或 PDF 后，两个工具都默认选择「PDF · 全部页面」。导出格式旁会显示总页数、当前页码或 ZIP 内的图片数量。取消导出会保留当前编辑。
+
+| 导出格式 | 下载内容 |
+| --- | --- |
+| PDF · 全部页面 | 按原页序生成一份 PDF |
+| PDF · 当前页 | 只保存预览中的这一页，生成单页 PDF |
+| PNG · 全部页面 | 每页一张 PNG，按 `p001`、`p002` 编号打包成 ZIP，单页也会打包 |
+| PNG · 当前页 | 直接下载预览页的 PNG 图片 |
+
+脱敏时，所选范围内至少要有一个遮罩。**导出全部页面会保留未打码页面的原画面**，可以点击提示中的页码跳转复核。即使每页都有遮罩，也请检查是否漏掉敏感内容。
 
 ### 怎样核对两份合同？
 
@@ -200,6 +217,7 @@ Windows 默认使用已安装的 Chrome。其他平台请先运行 `npx playwrig
 - [x] 简体中文与英文界面，独立 HTML 离线便携版。
 - [x] 工具首页、图片与 PDF 互转、按大小压缩、图片与 PDF 水印和独立 OCR。
 - [x] 多页合同逐字对比、图片与 PDF 混合对比、画面差异和文字报告导出。
+- [x] 水印与脱敏统一支持单页和整份 PDF、单张 PNG 和按页编号的 PNG 压缩包。
 - [ ] 文档隐私检查、元数据清理与批量脱敏。
 - [ ] 增加更多 OCR 语言包，支持按需选择语言。
 - [ ] 扩展 HEIC、AVIF 等图片格式，优先验证离线处理与色彩保真。
@@ -225,7 +243,7 @@ LocalDoc 使用 [MIT License](./LICENSE)，允许使用、修改、再分发和�
 
 ## English
 
-**Seven tools in one offline HTML file.** LocalDoc v1.4.0 compares multi-page contracts character by character. You can also merge and split PDFs, convert between PDFs and images, batch compress files to a size limit, extract text with OCR, watermark documents and redact sensitive details. The interface and local OCR support English and Simplified Chinese.
+**Seven tools in one offline HTML file.** LocalDoc v1.4.1 compares multi-page contracts character by character. You can also merge and split PDFs, convert between PDFs and images, batch compress files to a size limit, extract text with OCR, watermark documents and redact sensitive details. The interface and local OCR support English and Simplified Chinese.
 
 ### [Download the portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip)
 
@@ -270,8 +288,10 @@ Opening `#convert` starts in **Images to PDF**. Existing bookmarks still work. U
 | Image & PDF Converter | **Images to PDF** lets you reorder and rotate photos, choose page size, margins and JPEG quality. Transparent areas become white. **PDF to Images** takes one PDF at a time. Choose pages and export PNG or JPG at 72, 108 or 144 dpi, individually or in a ZIP. |
 | Image & PDF Compressor | **Image compression** supports batch conversion between JPG, PNG and WebP, a comparison slider and ZIP downloads. **PDF compression** sets a size limit per output PDF. It tries to retain text first, then rasterizes if needed. If any PDF still exceeds its limit, the export stops. |
 | Extract Text (OCR) | Review and edit each page, copy text or export UTF-8 TXT. PDFs use existing text when available. Choose OCR all pages for mixed content. |
-| Image & PDF Watermark | Repeat a purpose and optional date on a PDF or image. Adjust color, opacity, angle, size and spacing. The date is a visible label only. Export a flattened PDF or the current page as PNG. |
+| Image & PDF Watermark | Repeat a purpose and optional date on a PDF or image. Adjust color, opacity, angle, size and spacing. The date is a visible label only. |
 | Smart Redaction | Detect mainland Chinese mobile numbers, 18-character IDs, email addresses, payment card numbers and monetary amounts. Review suggested boxes, draw missing ones and choose black, mosaic or Gaussian blur. |
+
+**Watermark and redaction exports in v1.4.1.** Both tools default to **PDF · All pages**. Save the current page as a PDF or PNG, or choose **PNG · All pages** for a ZIP with one numbered PNG per page, even for a single image. Cancelling an export keeps your edits.
 
 **Batch PDF compression** defaults to **Separate PDFs**. Each document keeps its own edits, including page order, rotations and deletions. Check the output count before exporting. LocalDoc flags unreadable files and skips documents with no pages left. If a PDF exceeds the limit, the batch stops and shows the file name. Raise the limit or split the document and retry.
 
@@ -283,7 +303,7 @@ In **History**, search and delete local entries or disable future logging in **S
 
 Drop files on Home to see compatible tools, or use **Ctrl / ⌘ + K** to search. Size limits apply per image or PDF before ZIP packaging (1 KB = 1,024 bytes). JPG and WebP may be resized. PNG preserves dimensions, and oversized images are excluded. Review image quality before sharing.
 
-**Check every page before sharing.** A watermark does not conceal private information. Detection can miss sensitive fields. All three styles overwrite the selected pixels before adding any texture. The exported PDF contains flattened images of all pages, with no original text layer or annotations. PNG export saves the current page. Unmarked content remains visible.
+**Check every page before sharing.** A watermark does not conceal private information. Detection can miss sensitive fields. All three redaction styles overwrite the selected pixels before adding any texture. Exported PDFs are flattened, with no original text layer or annotations. Redaction requires at least one mask in the selected range. When exporting all pages, pages without masks remain visible. Use the page link in the warning to review them.
 
 All processing assets ship with the application. The local server works without internet access once dependencies are installed. Production builds also cache static assets for offline reloads on localhost or HTTPS when browser storage permits. Refreshing discards unsaved edits.
 

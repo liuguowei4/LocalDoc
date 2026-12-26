@@ -1,7 +1,5 @@
 import type { Mask } from './detection'
-import { makeCanvas, type Source } from './source'
-import { exportRaster, type Output } from './raster'
-export type { Output } from './raster'
+import { makeCanvas } from './source'
 
 export type Style = 'black' | 'mosaic' | 'blur'
 
@@ -61,13 +59,4 @@ export function paint(ctx: CanvasRenderingContext2D, masks: Mask[], style: Style
     ctx.restore()
   }
   ctx.restore()
-}
-
-export async function exportRedacted(
-  source: Source, pageIndex: number, masks: Mask[][], style: Style, format: Output,
-  progress: (completed: number) => void, signal: AbortSignal,
-): Promise<Blob> {
-  return exportRaster(source, pageIndex, format, (ctx, index) => {
-    paint(ctx, masks[index] ?? [], style)
-  }, progress, signal)
 }

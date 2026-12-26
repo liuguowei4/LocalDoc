@@ -1,31 +1,37 @@
-## [下载便携版 · Download LocalDoc-Portable.zip](https://github.com/liuguowei4/LocalDoc/releases/download/v1.4.0/LocalDoc-Portable.zip)
+## [下载便携版 · Download LocalDoc-Portable.zip](https://github.com/liuguowei4/LocalDoc/releases/download/v1.4.1/LocalDoc-Portable.zip)
 
-**解压 ZIP，双击 `LocalDoc.html`。** 推荐新版桌面 Chrome 或 Edge。七个工具、PDF 引擎和中英文 OCR 模型都在同一个 HTML 文件内，首次打开即可断网使用。无需安装、注册或启动服务。
+解压 ZIP，使用新版桌面 Chrome 或 Edge 双击打开 **`LocalDoc.html`**。无需安装或注册，首次打开即可断网使用。请选择上方的便携版，GitHub 自动生成的 Source code 是源码包。
 
-### v1.4.0 · 多页合同逐字对比
+### v1.4.1 · 水印和脱敏，单页或整份都能导出
 
-打开 **图片与 PDF 对比**，点击「试用示例」。看看能否发现服务费从 12,500 元变成 18,500 元、付款期限从 30 天变成 15 天，以及「不得转让」中少了一个「不」。
+只需要合同第 3 页？在「图片与 PDF 水印」或「智能打码脱敏」里翻到第 3 页，选择「PDF · 当前页」，即可保存一份单页 PDF。两款工具现在提供相同的四个选项。
 
-- **整份文档逐字对比。** 左侧放原稿，右侧放修订稿。支持两份 PDF、两张图片或各一份。红色标出原文，绿色标出修订内容。点击差异可分别跳到对应页，即使两边页码不同。
-- **扫描件本地识别。** PDF 优先读取文字层。图片和无文字页自动运行中英文 OCR。图文混排可勾选「整份 OCR」。默认忽略空白和换行，可取消勾选。
-- **画面差异。** 分别选择对应页，查看签章、手写批注和布局的像素变化。该视图只对比当前两页。
-- **导出对比报告。** TXT 包含页码、变化内容和上下文。历史记录只保存文件名、时间、工具及输入输出体积。
-- 「证件水印」改名为「图片与 PDF 水印」。旧书签和历史记录仍可使用，搜索旧名也能找到。
+| 导出格式 | 下载内容 |
+| --- | --- |
+| PDF · 全部页面（默认） | 一份按原页序排列的 PDF |
+| PDF · 当前页 | 预览中的这一页，保存为单页 PDF |
+| PNG · 全部页面 | 一份 ZIP，每页一张图片，按 `p001`、`p002` 编号，单页也会打包 |
+| PNG · 当前页 | 直接下载一张 PNG |
 
-OCR、复杂排版和扫描偏移可能影响结果。文字相同不能证明两份文件完全一致，请核对原件。报告可能包含敏感原文，请妥善保存。关闭、刷新或升级前先导出需要的文件。
+- 导出前可查看总页数、当前页码或打包图片数。导出过程中可取消，已做的编辑会保留。
+- 导入图片时也默认选择「PDF · 全部页面」。要直接保存为一张图片，请改选「PNG · 当前页」。
+- 脱敏范围内没有遮罩时，导出按钮会禁用。整份导出时如有页面未打码，会提示复核。
 
-### What's new in v1.4.0
+**分享前请逐页检查。** 水印不遮盖隐私。脱敏仅覆盖已框选区域，未打码页面仍可见。两个工具都会将页面转为图像，导出的 PDF 不保留原文字层或链接，请保留原件。
 
-**Extract the ZIP and double-click `LocalDoc.html` in a recent desktop version of Chrome or Edge.** All seven tools, the PDF engine and both OCR models work offline from the first launch.
+### What's new in v1.4.1
 
-Open **Image & PDF Compare** and choose **Try sample** to spot a price change, a shorter payment deadline, a missing “not” and a new clause.
+**Extract the ZIP and open `LocalDoc.html` in a recent desktop version of Chrome or Edge.** All seven tools work offline from the first launch.
 
-- **Compare entire documents.** Choose two PDFs, two images or one of each. Select a character-level change to jump to the corresponding pages, even if their page numbers differ. Whitespace is ignored by default.
-- **Read scans locally.** PDFs use their text layer first. Images and pages without text use local English and Simplified Chinese OCR. Choose **OCR all pages** for mixed content.
-- **Check visual changes.** Compare the two selected pages for signatures, handwritten notes and layout changes.
-- **Export a TXT report** with page references, changes and surrounding text. History stores file names, time, tool and byte counts only.
-- **Watermark** is now **Image & PDF Watermark**. Existing bookmarks and history still work.
+**Image & PDF Watermark** and **Smart Redaction** now share the same four export options.
 
-Check the originals. OCR, complex layouts and scan alignment can affect results. Matching text alone does not establish that the files are identical. Reports can contain sensitive excerpts. Export before closing, refreshing or upgrading.
+- **PDF · All pages** saves one flattened document. This is the default, even for an image.
+- **PDF · Current page** saves only the page in the preview as a one-page PDF.
+- **PNG · All pages** downloads a ZIP with one numbered PNG per page, even for a single image.
+- **PNG · Current page** downloads a single PNG directly.
 
-[SHA-256 校验文件 / Checksum](https://github.com/liuguowei4/LocalDoc/releases/download/v1.4.0/LocalDoc-Portable.zip.sha256) · [完整变更 / Full changelog](https://github.com/liuguowei4/LocalDoc/compare/v1.3.1...v1.4.0) · [使用说明 / Documentation](https://github.com/liuguowei4/LocalDoc#english) · [反馈 / Issues](https://github.com/liuguowei4/LocalDoc/issues)
+Check the page number or output count before downloading. Cancelling preserves your edits. Redaction requires at least one mask in the selected range and warns about unmasked pages when exporting the whole document.
+
+**Review every page before sharing.** Watermarks leave sensitive details visible. Redaction covers only the selected areas. Both tools flatten PDF pages, removing the original text layer and links. Keep the originals.
+
+[SHA-256 校验文件 / Checksum](https://github.com/liuguowei4/LocalDoc/releases/download/v1.4.1/LocalDoc-Portable.zip.sha256) · [完整变更 / Full changelog](https://github.com/liuguowei4/LocalDoc/compare/v1.4.0...v1.4.1) · [使用说明 / Documentation](https://github.com/liuguowei4/LocalDoc#english) · [反馈 / Issues](https://github.com/liuguowei4/LocalDoc/issues)

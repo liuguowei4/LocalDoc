@@ -1,9 +1,9 @@
 [package]
 name = "localdoc"
-version = "1.4.0"
+version = "1.4.1"
 edition = "2021"
 license = "MIT"
-description = "Offline PDF and image toolkit for multi-page text comparison, visual review, compression, merging, splitting, conversion, OCR, redaction and watermarking"
+description = "Offline PDF and image toolkit with contract comparison, single-page and full-document redaction and watermarking, PDF and PNG export, batch compression, conversion, merging, splitting and OCR"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

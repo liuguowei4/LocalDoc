@@ -1,12 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AlertCircle, Check, ChevronLeft, ChevronRight, Download, FileText, LoaderCircle, RefreshCw, RotateCcw, X } from 'lucide-react'
-import { toast } from 'sonner'
+import { AlertCircle, Check, ChevronLeft, ChevronRight, FileImage, FileText, LoaderCircle, RefreshCw, RotateCcw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { downloadBlob, formatBytes } from '@/lib/files'
-import { recordTask } from '@/lib/history'
+import { formatBytes } from '@/lib/files'
 import { t, useI18n } from '@/lib/i18n'
 import { isPdf, openSource, type Page, type Source } from '@/features/redact/source'
-import { exportRaster, type Output } from '@/features/redact/raster'
+import { RasterExportControls } from '@/features/redact/RasterExportControls'
+import { useRasterExport } from '@/features/redact/useRasterExport'
 import { watermark, type Watermark } from './paint'
 
 const templateText = () => [
@@ -26,16 +25,16 @@ export default function WatermarkTool({ files:[file], onAdd, onReset, onEdited }
   const [failed,fail]=useState<'password'|'file'|'page'>()
   const [page,setPage]=useState<Page>()
   const [index,setIndex]=useState(0)
-  const [format,setFormat]=useState<Output>(isPdf(file)?'pdf':'png')
   const [settings,update]=useState(defaults)
-  const [progress,setProgress]=useState<number>()
-  const job = useRef<AbortController | null>(null)
   const preview = useRef<HTMLCanvasElement>(null)
-  const busy = progress!==undefined
-  const count = source?.count??1
+  const FileIcon = isPdf(file) ? FileText : FileImage
+  const exporter = useRasterExport({tool:'watermark',file,source,index,overlay:ctx=>watermark(ctx,settings)})
+  const { busy, count, setFormat } = exporter
   const valid = Boolean(settings.text.trim())
+  const [edited,setEdited]=useState(false)
+  useEffect(()=>onEdited(edited||busy),[onEdited,edited,busy])
   const patch=(values:Partial<Watermark>)=>{
-    onEdited(true)
+    setEdited(true)
     update(old=>({...old,...values}))
   }
 
@@ -46,7 +45,7 @@ export default function WatermarkTool({ files:[file], onAdd, onReset, onEdited }
     }).catch(error=>{
       if(!lifetime.signal.aborted) fail(error?.name==='PasswordException'?'password':'file')
     })
-    return ()=>{job.current?.abort();lifetime.abort()}
+    return ()=>lifetime.abort()
   },[file])
 
   useEffect(()=>{
@@ -72,27 +71,6 @@ export default function WatermarkTool({ files:[file], onAdd, onReset, onEdited }
     setIndex(next)
   }
 
-  async function save(){
-    if(!source||busy||!valid||!page)return
-    const controller = new AbortController()
-    job.current=controller
-    setProgress(0)
-    try{
-      const blob=await exportRaster(source,index,format,ctx=>watermark(ctx,settings),step=>{
-        if(!controller.signal.aborted)setProgress(step)
-      },controller.signal)
-      if(controller.signal.aborted)return
-      const suffix=format==='png'&&count>1?'-p'+(index+1):''
-      downloadBlob(blob,file.name.replace(/\.[^.]+$/,'')+t('-水印','-watermarked')+suffix+'.'+format)
-      toast.success(t('已导出水印文件 · ','Watermarked file exported · ')+formatBytes(blob.size))
-      await recordTask({tool:'watermark',names:[file.name],inputBytes:file.size,outputBytes:blob.size})
-    } catch {
-      if(!controller.signal.aborted)toast.error(t('导出失败，请检查文件或减少页数后重试。','Export failed. Check the file or try fewer pages.'))
-    } finally {
-      if(job.current===controller){job.current=null;setProgress(undefined)}
-    }
-  }
-
   const controls = [
     ['opacity',t('不透明度','Opacity'),10,95,1,'%'],
     ['angle',t('倾斜角度','Angle'),-90,90,5,'°'],
@@ -102,7 +80,7 @@ export default function WatermarkTool({ files:[file], onAdd, onReset, onEdited }
 
   return <section className="space-y-4">
     <header className="flex items-center gap-2 rounded-xl border bg-card p-3 text-sm">
-      <FileText className="size-5 text-primary"/>
+      <FileIcon className="size-5 shrink-0 text-primary"/>
       <span className="flex-1 truncate font-medium" title={file.name}>{file.name}</span>
       <span className="mr-1 hidden text-xs text-muted-foreground sm:inline">{formatBytes(file.size)}</span>
       <Button size="sm" variant="outline" onClick={onAdd} disabled={busy}><RefreshCw/>{t('更换文件','Replace file')}</Button>
@@ -127,10 +105,10 @@ export default function WatermarkTool({ files:[file], onAdd, onReset, onEdited }
           failed==='page'?<p role="alert">{t('无法预览此页，请检查原文件。','This page could not be rendered.')}</p>:<LoaderCircle className="animate-spin text-primary"/>}
         </div>
       </div>
-      <aside className="min-w-0 space-y-4 rounded-xl border bg-card p-4 text-sm shadow-xs">
+      <aside className="flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4 text-sm shadow-xs">
         <fieldset disabled={busy} className="min-w-0 space-y-3">
           <div className="flex items-center justify-between"><label htmlFor="wm-text" className="font-semibold">{t('水印文字','Watermark text')}</label>
-            <Button variant="ghost" className="text-muted-foreground" size="xs" onClick={()=>{onEdited(false);update(defaults())}}><RotateCcw/>{t('重置','Reset')}</Button>
+            <Button variant="ghost" className="text-muted-foreground" size="xs" onClick={()=>{setEdited(false);update(defaults());setFormat('pdf')}}><RotateCcw/>{t('重置','Reset')}</Button>
           </div>
           <input id="wm-text" className={field} maxLength={54} value={settings.text} aria-invalid={!valid} onChange={e=>patch({text:e.target.value})}/>
           {!valid&&<p className="text-xs text-destructive">{t('请输入用途或选择下方模板。','Enter a purpose or pick a template.')}</p>}
@@ -155,15 +133,8 @@ export default function WatermarkTool({ files:[file], onAdd, onReset, onEdited }
             <span className="flex justify-between"><span>{label}</span><span className="tabular-nums text-muted-foreground">{settings[key]}{unit}</span></span>
             <input className="mt-1 block h-4 w-full accent-primary" type="range" aria-label={label} min={min} max={max} step={step} value={settings[key]} onChange={e=>patch({[key]:Number(e.target.value)})}/>
           </label>)}
-          <select aria-label={t('导出格式','Export format')} className={field} value={format} onChange={e=>setFormat(e.target.value as Output)}>
-            <option value="pdf">{t('PDF · 全部页面','PDF · All pages')}</option>
-            <option value="png">{t('PNG · 当前页','PNG · Current page')}</option>
-          </select>
         </fieldset>
-        <Button className="w-full" disabled={!page||busy||!valid} onClick={()=>void save()}>
-          {busy?<><LoaderCircle className="animate-spin"/>{t('正在导出','Exporting')} {format==='pdf'&&progress+' / '+count}</>:<><Download/>{t('导出水印 ','Export watermarked ')+format.toUpperCase()}</>}
-        </Button>
-        {busy&&<Button className="w-full" variant="outline" onClick={()=>job.current?.abort()}>{t('取消导出','Cancel export')}</Button>}
+        <RasterExportControls state={exporter} disabled={!page || !valid}/>
         <p className="text-xs leading-5 text-muted-foreground">{t('导出会将页面转成图片，原文字层和链接将丢失。请保留原件并检查水印清晰度。','Export flattens pages into images. Text and links are lost. Keep your original and check the watermark.')}</p>
       </aside>
     </div>}

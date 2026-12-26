@@ -32,6 +32,9 @@ const portable = {
 2. 推荐用近期版本的桌面 Chrome 或 Edge 打开。选择任一工具，点「试用示例」即可体验。
 3. 右上角可切换中英文。关闭或刷新前请先导出，分享脱敏文件前请逐页复核。
 
+水印和脱敏默认将全部页面导出为一份 PDF。只需要一页时，翻到该页，选择「PDF · 当前页」或「PNG · 当前页」。
+「PNG · 全部页面」会按页码打包成一个 ZIP。水印不遮盖隐私，未打码页面会保留原画面。
+
 核对合同，打开「图片与 PDF 对比」，选择原稿和修订稿，可混选 PDF 和图片。
 「文字差异」逐字对比整份文档，点击差异跳到对应页。「画面差异」只比较当前两页。
 图片和扫描件会在本机进行 OCR，可能漏字或误识。请复核原件，妥善保管含原文的 TXT 报告。
@@ -46,6 +49,11 @@ const portable = {
 2. Use a recent desktop Chrome or Edge browser. Open a tool and choose Try sample.
 3. Switch languages at the top right. Export before closing or refreshing.
    Check every page of redacted documents before sharing.
+
+Watermark and Redaction default to one PDF containing all pages. For a single
+page, navigate to it and select PDF or PNG with Current page. PNG · All pages
+downloads a ZIP of numbered images. Watermarks do not hide sensitive details.
+Pages without masks stay visible when exporting the full document.
 
 Open Image & PDF Compare and choose any two PDFs or images. Text changes compares
 the entire pair of documents. Select a change to jump to the corresponding pages.
