@@ -8,7 +8,13 @@ async function expectLanguage(page: Page, language: 'en' | 'zh-CN') {
 test.describe('English browser', () => {
   test.use({ locale: 'en-US' })
 
-  test('language choice persists and PDF range validation updates without losing edits', async ({ page }) => {
+  test.afterEach(async ({ page }, info) => {
+    if (!info.project.metadata.testingbot || page.isClosed()) return
+    const result = { action: 'setSessionStatus', arguments: { passed: info.status === 'passed', reason: info.status } }
+    await page.evaluate(_ => {}, 'testingbot_executor: ' + JSON.stringify(result))
+  })
+
+  test('language choice persists and PDF range validation updates without losing edits', { tag: '@testingbot' }, async ({ page }) => {
     await page.goto('/')
     await expectLanguage(page, 'en')
     await expect(page).toHaveTitle(/Home/)

@@ -209,6 +209,14 @@ Windows 默认使用已安装的 Chrome。其他平台请先运行 `npx playwrig
 
 如果 LocalDoc 帮你处理了第一份文档，欢迎点个 **Star**。遇到识别遗漏或兼容问题，欢迎在 Issues 里附上浏览器版本、复现步骤与合成样例。请勿上传真实合同、证件或客户资料。
 
+### 手动检查 macOS 和 Windows 浏览器兼容性
+
+维护者可以用 [TestingBot smoke tests](https://github.com/liuguowei4/LocalDoc/actions/workflows/testingbot.yml) 检查网页版。首次运行前，将 [TestingBot 账户](https://testingbot.com/members/user/edit) 的 Key 和 Secret 分别保存为仓库的 [Actions 机密](https://github.com/liuguowei4/LocalDoc/settings/secrets/actions) `TB_KEY` 和 `TB_SECRET`。日常开发和发布都不需要这两个值。
+
+点击 **Run workflow**，选择 `main` 和测试目标。默认的 `macos` 会在 macOS Tahoe 上依次调度 WebKit、Chrome 和 Firefox，最多同时运行两个浏览器。也可以单选 `macos-webkit`、`macos-chrome`、`macos-firefox`，或选 `windows` 检查 Windows 11 上的 Chrome 和 Firefox。
+
+工作流构建当前版本，通过临时隧道访问 GitHub 运行器上的页面，用内置 PDF 检查页码范围、切换语言后输入是否保留，以及刷新后的语言设置。[测试用例](./tests/locale.spec.ts)只使用示例数据，开源计划的测试和构建记录会公开。WebKit 可用于排查 Safari 兼容性，正式版 Safari 和 macOS 安装包需另行验证。测试结果不会阻止发布。
+
 ## 路线图
 
 以下为后续计划，欢迎在 Issues 讨论优先级。
@@ -312,6 +320,12 @@ All processing assets ship with the application. The local server works without 
 Run `npm test` for unit tests. After `npm run build`, run `npm run test:e2e` with Chrome on Windows or Playwright Chromium elsewhere. Use `npm run release` to build the portable, web and source ZIPs with SHA-256 checksums. Run `npm run test:portable` to test the portable ZIP offline. [Preview instructions](./docs/RECORDING.md#english) explain how to record or regenerate the GIF.
 
 The [Tauri v2 scaffold](./src-tauri/) is included. Native Windows and macOS releases, more OCR languages and additional image formats are planned. For bug reports, use synthetic documents and include your browser version and steps to reproduce.
+
+### Manual browser checks
+
+Set `TB_KEY` and `TB_SECRET` in [Actions secrets](https://github.com/liuguowei4/LocalDoc/settings/secrets/actions). Open [TestingBot smoke tests](https://github.com/liuguowei4/LocalDoc/actions/workflows/testingbot.yml), click **Run workflow** and select `main`. The default `macos` runs WebKit, Chrome and Firefox on macOS Tahoe. Choose one Mac browser to rerun it, or choose `windows` for Chrome and Firefox on Windows 11.
+
+The [test](./tests/locale.spec.ts) opens the built-in PDF, checks page ranges and verifies that switching languages preserves edits and reloading preserves the language. Open source test runs and builds are public. Use only sample data. This workflow runs independently of releases. Testing desktop Safari itself or the native macOS app requires a separate check.
 
 [MIT License](./LICENSE) © 2026 LocalDoc contributors. Keep the copyright and permission notices when redistributing the software.
 
