@@ -27,9 +27,10 @@ function normalize(line: string) {
 
 // Indian grouping (12,34,567) goes first so a shorter three-digit match can't win.
 const grouped = String.raw`\d{1,2}(?:[,，]\s*\d{2})+[,，]\s*\d{3}|\d{1,3}(?:[,，]\s*\d{3})+`
-const number = String.raw`(?:[+-]\s*)?(?:${grouped}|\d+)(?:\.\s*\d+)?`
+// .50 has no space after the point: in "paid in USD. 50 people" the point ends the sentence.
+const number = String.raw`(?:[+-]\s*)?(?:(?:${grouped}|\d+)(?:\.\s*\d+)?|\.\d+)`
 // Euro amounts also come as 1.234,56 or 1 234,56, with the currency on either side.
-const euroNumber = String.raw`(?:[+-]\s*)?(?:\d{1,3}(?:[. '’]\d{3})+(?!\d)(?:[.,]\d+)?|\d+,(?:\d{1,2}|\d{4,})(?!\d|,\d)|(?:${grouped}|\d+)(?:\.\s*\d+)?)`
+const euroNumber = String.raw`(?:[+-]\s*)?(?:\d{1,3}(?:[. '’]\d{3})+(?!\d)(?:[.,]\d+)?|\d+,(?:\d{1,2}|\d{4,})(?!\d|,\d)|(?:${grouped}|\d+)(?:\.\s*\d+)?|\.\d+)`
 const euroFirst = String.raw`(?:€|EUR)\s*[:=]?\s*€?\s*${euroNumber}`
 const euroLast = String.raw`(?<![\d.,])${euroNumber}\s*(?:€|EUR|欧元)`
 const unit = String.raw`(?:万|亿|千|百)?\s*(?:人民\s*币|元|圆|美元|港元|欧元|块|RMB|CNY|USD|EUR|HKD)`
