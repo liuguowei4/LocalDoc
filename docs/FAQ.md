@@ -35,7 +35,9 @@
 
 ### 国际银行账号（IBAN）在哪个分类里？
 
-勾选「银行卡号」可遮住识别到的 IBAN。核对国家代码和末尾字符是否都在遮罩内。匹配规则只识别大写格式，不验证校验位。未注明 `IBAN` 的部分 `NO86` 账号可能被当作手机号。切换「银行卡号」或「手机号码」后，请重新检查预览和导出件。
+勾选「银行卡号」可遮住识别到的 IBAN。v1.7.2 支持大写、小写和混合大小写。对于没有 `IBAN` 标注的号码，`NO86 1503 1234 567` 按银行账号处理，`PHONE NO 86 …` 后的中国大陆手机号归入「手机号码」。当 `NO` 和 `86` 分开时，程序还会参考账号标签和数字分组。识别不验证校验位。更改筛选后请核对国家代码和末尾字符，必要时手动补框。
+
+旧版用户可[下载 v1.7.2 便携包](https://github.com/liuguowei4/LocalDoc/releases/download/v1.7.2/LocalDoc-Portable.zip)。升级前请先导出未保存的结果。
 
 ### 合同对比时 OCR 漏字，怎样检查？
 
@@ -81,7 +83,9 @@ Open **Smart Redaction** and review every page in the preview. With **Draw mask*
 
 ### Which category covers international bank account numbers (IBANs)?
 
-Keep **Bank card number** selected to mask detected IBANs. Check that the mask covers both the country code and the last characters. LocalDoc matches uppercase formats without verifying check digits. An unlabeled Norwegian IBAN starting with `NO86` can look like a Chinese phone number. After changing **Bank card number** or **Mobile number (CN)**, review the preview and exported file again.
+Keep **Bank card number** selected to mask detected IBANs. LocalDoc v1.7.2 accepts uppercase, lowercase and mixed case. It treats an unlabeled `NO86 1503 1234 567` as a bank account and a Chinese number after `PHONE NO` as a phone. If `NO` and `86` are separated, nearby labels and digit grouping help decide. Check digits are not verified. Review the country code and the last characters after filtering and add masks if needed.
+
+Using an older version? Export any unsaved work before opening the [v1.7.2 portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/download/v1.7.2/LocalDoc-Portable.zip).
 
 ### How do I review OCR misses in a contract comparison?
 

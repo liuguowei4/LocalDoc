@@ -5,16 +5,16 @@
   <p><strong>🟢 100% Local & Offline · Zero Cloud Upload</strong><br/>100% 本地离线处理 · 文件不离开你的设备</p>
   <p>解压后双击一个 HTML 文件，离线处理 PDF 和图片。逐字对比合同、批量打码、翻转扫描件、提取文字，合并拆分、压缩、互转和加水印。</p>
   <p>Open-Source Privacy-First Local PDF &amp; Document Toolkit — Free Alternative to Smallpdf &amp; Adobe Acrobat</p>
-  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.1">稳定版 · Stable v1.7.1</a></strong> · Local &amp; offline · English / 简体中文 · MIT</p>
+  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.2">稳定版 · Stable v1.7.2</a></strong> · Local &amp; offline · English / 简体中文 · MIT</p>
   <h3><a href="https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip">⬇ 下载便携版 · Download LocalDoc</a></h3>
   <p>解压后双击 <code>LocalDoc.html</code>，无需安装。<br/>Extract the ZIP and open <code>LocalDoc.html</code>. No setup required.</p>
   <p><a href="https://github.com/liuguowei4/LocalDoc/releases/latest">版本说明 / Release notes</a> · <a href="./docs/CHANGELOG.md">更新日志 / Changelog</a> · <a href="#quick-start">快速启动</a> · <a href="#features">功能演示</a> · <a href="#compare">工具对比</a> · <a href="#english">English</a> · <a href="./LICENSE">MIT License</a></p>
   <p><a href="https://github.com/liuguowei4/LocalDoc/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22">🌱 新手任务 / Good first issues</a> · <a href="./CONTRIBUTING.md">贡献指南 / Contribute</a> · <a href="#community">贡献者 / Contributors</a></p>
 </div>
 
-**v1.7.1 · 发票上的国际银行账号也能一键打码了。** 打开「智能打码脱敏」，勾选「银行卡号」，就能从国家代码到最后一位遮住识别到的 IBAN。只想隐藏联系电话？保留「手机号码」，取消「银行卡号」，导出前逐页核对。[使用说明](#privacy-check) · [特别感谢 Claniel](#community)
+**[v1.7.2 · 智能脱敏增强版](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.2)**　发票上的国际银行账号（IBAN）大小写混排也能识别。想保留收款账号、只遮联系电话？勾选「手机号码」，取消「银行卡号」，再逐页检查预览。[查看示例](#privacy-check)
 
-**v1.7.1 · Redact IBANs on invoices.** Smart Redaction covers each detected IBAN from the country code to the last digit. To share payment details while hiding phone numbers, adjust the category filters and review each page. [English guide](#english) · [Special thanks to Claniel](#community)
+**[v1.7.2 · Enhanced Smart Redaction](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.2)**　Redact IBANs in any letter case. LocalDoc now uses nearby labels and digit grouping to tell Norwegian accounts from Chinese mobile numbers. [English guide](#english) · [Examples](#checking-attachments-before-sharing)
 
 ![三张示例图批量转换为 WebP，长边设为 1280 px，可滑动对比画质](./docs/demo-compression.png)
 
@@ -109,7 +109,7 @@ npm start
 
 运行 `npm run release`，可在 `releases/` 生成独立便携包、校验文件、源码包及供自托管的 `-web.zip`。只有自托管 Web 包需要用 Node.js 运行 `node scripts/serve.mjs`。随包提供的 `dist/index.html` 需要通过服务访问。
 
-用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查版本号、页面翻转、仅打印印章提示、欧元和 IBAN 遮罩、按类别筛选手机号、日语模型版本提示、中英文合同对比报告、画面差异、水印和脱敏的单页 PDF 与多页 PNG 压缩包、混合批量脱敏、匿名报告、图片长边、PDF 超限提示、筛选重置、CSV 导出及语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签并通过检查后发布便携 ZIP 和校验文件。
+用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查版本号、页面翻转、仅打印印章提示、欧元金额、混合大小写 IBAN 和无标签挪威账号的遮罩、按类别筛选手机号、日语模型版本提示、中英文合同对比报告、画面差异、水印和脱敏的单页 PDF 与多页 PNG 压缩包、混合批量脱敏、匿名报告、图片长边、PDF 超限提示、筛选重置、CSV 导出及语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签并通过检查后发布便携 ZIP 和校验文件。
 
 <a id="features"></a>
 ## 七个本地工具
@@ -141,7 +141,16 @@ npm start
 
 **核对国际银行账号（IBAN）**　勾选「银行卡号」后，`DE89 3704 0044 0532 0130 00` 这类账号会被一个遮罩完整覆盖。支持连写、空格分组和连字符分组。需要保留收款账号时，可取消「银行卡号」并继续勾选「手机号码」。
 
-识别按大写字母和数字的格式匹配，不验证校验位。含小写字母的账号可能漏检。没有 `IBAN` 标注时，部分以 `NO86` 开头的挪威账号可能被归为手机号。筛选后请逐页检查导出件，尤其是国家代码和末几位，必要时手动补框。
+**同样是 `NO`，应该遮住哪一段？**　从 v1.7.2 起，识别 IBAN 不区分大小写。下表展示了默认全选时的遮罩范围。
+
+| 文件中的文字 | 归入类别 | 打码预览 |
+| --- | --- | --- |
+| `de89370400440532013000` | 银行卡号 | `████████` |
+| `gB29 nWbK 6016 1331 9268 19` | 银行卡号 | `████████` |
+| `NO86 1503 1234 567` | 银行卡号 | `████████` |
+| `PHONE NO 86 13800138000` | 手机号码 | `PHONE NO ████████` |
+
+识别依据格式和上下文，不验证校验位。`NO` 与 `86` 分开、又缺少明确标签时，账号和电话可能难以区分。切换类别后请检查国家代码和末尾字符，必要时手动补框。
 
 **核对金额**　`1.234,56 €`、`€ 1.234,56`、`1 234,56 EUR` 与 `₹12,34,567.00` 均可整笔识别。请核对遮罩是否盖到最后一位。OCR 可能漏读数字或插入空格，`10,12` 这样的列表也可能被当作金额。分享前请逐页补框或移除误选。
 
@@ -357,7 +366,7 @@ Thank you to the four contributors behind these five pull requests and to everyo
 - [x] 智能打码脱敏按文件数量自动调整布局，支持隐私检查、元数据清理、批量导出与匿名报告。
 - [x] 图片长边上限、PDF 超限字节提示、历史记录筛选重置与不含文件名的 CSV 导出。
 - [x] PDF 水平翻转、压缩时的仅打印内容提示、欧元金额脱敏和可选的日语 OCR。
-- [x] 国际银行账号（IBAN）完整打码和手机号分类筛选改进。
+- [x] 国际银行账号（IBAN）完整打码，支持小写、混合大小写，以及按上下文区分挪威账号和中国大陆手机号。
 - [ ] 校对[日语译稿](./docs/i18n/ja.md)，探索更多可选的本地 OCR 模型。
 - [ ] 扩展 HEIC、AVIF 等图片格式，优先验证离线处理与色彩保真。
 
@@ -384,7 +393,7 @@ LocalDoc 使用 [MIT License](./LICENSE)，允许使用、修改、再分发和�
 
 **Seven tools in one offline HTML file.** Check PDFs and photos for private details, remove metadata and redact files in batches. Compare multi-page contracts character by character, merge and split PDFs, convert between PDFs and images, compress to a size limit, extract text and add watermarks. The interface and built-in OCR support English and Simplified Chinese. Japanese OCR is available as an optional local model.
 
-**[New in v1.7.1](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.1)**　Redact full IBANs in PDFs and images. Phone numbers labeled `PHONE NO` or `MOBILE NO` stay masked when you turn off bank card masks. [Thanks, Claniel!](#community)
+**[New in v1.7.2](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.2)**　Smart Redaction recognizes lowercase and mixed-case IBANs. It can also distinguish `NO86` on a bank account from `PHONE NO 86` on a contact list. [See examples](#checking-attachments-before-sharing).
 
 ### [Download the portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip)
 
@@ -440,7 +449,9 @@ Opening `#convert` starts in **Images to PDF**. Existing bookmarks still work. U
 
 **Check international bank account numbers (IBANs).** Select **Bank card number** to cover an IBAN such as `DE89 3704 0044 0532 0130 00` with one mask. Compact, spaced and hyphenated formats are supported. To keep the account visible, clear **Bank card number** and leave **Mobile number (CN)** selected.
 
-LocalDoc matches uppercase IBAN formats without verifying check digits. It may miss lowercase letters. Without an `IBAN` label, some Norwegian accounts beginning with `NO86` can be classified as phone numbers. After filtering, review the country code and final characters on each exported page. Draw a mask over anything missed.
+**Letter case and context.** Smart Redaction recognizes lowercase and mixed-case IBANs such as `de89370400440532013000` and `gB29 nWbK 6016 1331 9268 19`. An unlabeled `NO86 1503 1234 567` counts as a bank account. In `PHONE NO 86 …`, the Chinese phone number stays under **Mobile number (CN)**.
+
+LocalDoc uses format and context without verifying check digits. A space between `NO` and `86` can make an unlabeled account look like a phone number. After filtering, check the country code and last characters and draw a mask over anything missed.
 
 **Check amounts.** Review masks for `1.234,56 €`, `€ 1.234,56`, `1 234,56 EUR` and `₹12,34,567.00` through the last digit. OCR can miss digits or insert spaces. A list like `10,12` may also match. Add or remove masks as needed before sharing.
 

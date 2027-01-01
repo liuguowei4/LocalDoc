@@ -30,4 +30,4 @@ body:
     attributes:
       label: 运行环境（可选） · Environment (optional)
       description: LocalDoc 版本、启动方式、系统和浏览器版本。LocalDoc version, how you opened it, OS and browser version.
-      placeholder: "v1.7.1 · LocalDoc.html · Windows 11 · Chrome 140"
+      placeholder: "v1.7.2 · LocalDoc.html · Windows 11 · Chrome 140"

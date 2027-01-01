@@ -1,7 +1,7 @@
 {
   "name": "localdoc",
-  "version": "1.7.1",
-  "description": "Free offline PDF and image tools in one HTML file. Compare contracts, redact IBANs and other sensitive data in batches, merge, split and flip PDFs, compress, convert and watermark. English and Chinese OCR with optional Japanese. No uploads.",
+  "version": "1.7.2",
+  "description": "Free, offline PDF and image tools in one HTML file. Compare contracts, redact mixed-case IBANs and phone numbers in batches, merge, split and flip PDFs, compress, convert and watermark. English and Chinese OCR with optional Japanese. No uploads.",
   "license": "MIT",
   "private": true,
   "type": "module",

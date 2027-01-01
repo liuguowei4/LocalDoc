@@ -2,6 +2,19 @@
 
 [已发布版本与下载 · Releases and downloads](https://github.com/liuguowei4/LocalDoc/releases)
 
+## [v1.7.2 · 智能脱敏增强版 / Enhanced Smart Redaction](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.2)
+
+[下载离线便携版 · Portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/download/v1.7.2/LocalDoc-Portable.zip) · [SHA-256](https://github.com/liuguowei4/LocalDoc/releases/download/v1.7.2/LocalDoc-Portable.zip.sha256) · [中文常见问题](https://github.com/liuguowei4/LocalDoc/blob/v1.7.2/docs/FAQ.md#zh) · [English FAQ](https://github.com/liuguowei4/LocalDoc/blob/v1.7.2/docs/FAQ.md#english)
+
+### 本次改进 · What changed
+
+- **大小写混排 · Mixed-case IBANs**　「智能打码脱敏」支持小写和大小写混排的 IBAN。识别 `gB29 nWbK 6016 1331 9268 19` 时，国家代码和银行代码也会被遮住。<br/>
+  **Smart Redaction** recognizes lowercase and mixed-case IBANs. The mask includes the country and bank codes as well as the account digits.
+- **账号与电话分类 · Account and phone filters**　程序结合标签和数字分组识别未标注的挪威账号。`NO86 1503 1234 567` 归入「银行卡号」，`PHONE NO 86 …` 后的中国大陆手机号归入「手机号码」。改进了 OCR 插入多余空格时的手机号识别。<br/>
+  LocalDoc uses labels and digit grouping to distinguish an unlabeled Norwegian IBAN like `NO86 1503 1234 567` from a Chinese mobile number after `PHONE NO`. Phone labels also help when OCR inserts extra spaces.
+- **导出复核 · Review after filtering**　识别不验证 IBAN 校验位。切换类别后，请逐页核对导出件，尤其留意标签不清或 OCR 漏字的号码。<br/>
+  LocalDoc does not verify IBAN check digits. After changing filters, check each exported page, especially where labels are unclear or OCR may have missed characters.
+
 ## [v1.7.1 · 国际银行账号脱敏 / IBAN redaction](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.1)
 
 [下载离线便携版 · Portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/download/v1.7.1/LocalDoc-Portable.zip) · [SHA-256](https://github.com/liuguowei4/LocalDoc/releases/download/v1.7.1/LocalDoc-Portable.zip.sha256) · [中文常见问题](https://github.com/liuguowei4/LocalDoc/blob/v1.7.1/docs/FAQ.md#zh) · [English FAQ](https://github.com/liuguowei4/LocalDoc/blob/v1.7.1/docs/FAQ.md#english)

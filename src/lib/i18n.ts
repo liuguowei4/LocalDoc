@@ -23,8 +23,8 @@ function syncLanguage() {
   document.documentElement.lang = t('zh-CN', 'en')
   const description = document.querySelector<HTMLMetaElement>('meta[name="description"]')
   if (description) description.content = t(
-    'LocalDoc 免费开源的离线 PDF 和图片工具箱。解压即用，文件不上传。逐字对比合同，批量遮盖国际银行账号（IBAN）、手机号和金额，合并、拆分、翻转或压缩 PDF，转换图片和添加水印。内置中英文 OCR，支持导入本地日语模型。',
-    'Free offline PDF and image tools in one HTML file. Compare contracts, redact IBANs and other sensitive data in batches, merge, split and flip PDFs, compress, convert and watermark. English and Chinese OCR with optional Japanese. No uploads.',
+    'LocalDoc 免费开源的离线 PDF 和图片工具箱。解压即用，文件不上传。逐字对比合同，批量遮盖手机号和大小写混排的国际银行账号（IBAN），合并、拆分、翻转或压缩 PDF，转换图片和添加水印。内置中英文 OCR，可选本地日语模型。',
+    'Free, offline PDF and image tools in one HTML file. Compare contracts, redact mixed-case IBANs and phone numbers in batches, merge, split and flip PDFs, compress, convert and watermark. English and Chinese OCR with optional Japanese. No uploads.',
   )
 }
 syncLanguage()
