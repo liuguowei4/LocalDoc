@@ -1,6 +1,6 @@
 import { chromium, expect } from '@playwright/test'
 import { unzipSync } from 'fflate'
-import { PDFDocument, PDFName, rgb } from 'pdf-lib'
+import { PDFDocument, PDFName, StandardFonts, rgb } from 'pdf-lib'
 import pngjs from 'pngjs'
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, rmdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -107,6 +107,49 @@ try {
   await expect(page.getByRole('button',{name:/Remove mask · Amount/})).toHaveCount(1)
   await button('Close file').click()
   console.log('Redacted PDF and European euro amount detection passed')
+  // #24: "NO" can mean a phone label or a Norwegian bank account.
+  const contacts = await PDFDocument.create()
+  const contactPage = contacts.addPage([440,300])
+  const courier = await contacts.embedFont(StandardFonts.Courier)
+  const fields = [
+    ['PHONE NO ', '86 13800138000', 'phone'],
+    ['TEL: ', '13900139000', 'phone'],
+    ['MOBILE NO ', '86-138-0013-8000', 'phone'],
+    ['IBAN ', 'NO93 8601 1117 947', 'card'],
+    ['Card NO1 ', '1234 5678 9012 3456', 'card'],
+    ['DK01 ', '991234 20000101 111X', 'identity'],
+  ]
+  const baseline = i => 260-44*i
+  fields.forEach(([label,value],i) => contactPage.drawText(label+value,{
+    x:30,y:baseline(i),size:20,font:courier,color:rgb(0,0,1),
+  }))
+  await page.locator('input[type=file]').setInputFiles({
+    name:'contacts.pdf',mimeType:'application/pdf',buffer:Buffer.from(await contacts.save()),
+  })
+  await expect(page.getByRole('button',{name:/Remove mask · Mobile number/})).toHaveCount(3)
+  await expect(page.getByRole('button',{name:/Remove mask · National ID/})).toHaveCount(1)
+  const cardMasks = page.getByRole('button',{name:/Remove mask · Bank card number/})
+  const cards = page.getByRole('checkbox',{name:'Bank card number',exact:true})
+  await redactFormat.selectOption('png')
+  for (const enabled of [true,false]) {
+    await cards.setChecked(enabled)
+    await expect(cardMasks).toHaveCount(enabled ? 2 : 0)
+    const png = pngjs.PNG.sync.read(await download('Export redacted PNG'))
+    const scale = png.width / contactPage.getWidth()
+    fields.forEach(([label,value,kind],i) => {
+      // Across the entire number, including its suffix, blue is 255 on text and paper, 0 under a mask.
+      const y = png.height - Math.round((baseline(i)+7)*scale)
+      const left = 30+courier.widthOfTextAtSize(label,20)
+      const right = left+courier.widthOfTextAtSize(value,20)
+      const blue = !enabled && kind==='card' ? 255 : 0
+      for (let x=Math.ceil((left+1)*scale); x<(right-1)*scale; x++) {
+        assert.equal(png.data[4*(y*png.width+x)+2],blue,'Unexpected mask for '+label+'with cards enabled = '+enabled)
+      }
+    })
+  }
+  await cards.check()
+  await button('Close file').click()
+  console.log('IBAN, phone filtering and full card and ID coverage passed in offline PNG exports')
   const bytes = await page.evaluate(() => {
     const canvas = document.createElement('canvas')
     canvas.width=1100;canvas.height=160

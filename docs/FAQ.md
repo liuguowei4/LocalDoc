@@ -31,7 +31,11 @@
 
 ### 脱敏自动识别漏掉了敏感信息，怎样手动检查？
 
-打开「智能打码脱敏」，逐页查看预览；用「手动框选」直接拖动框选漏掉的位置，点已有遮罩可以移除误判。用页码下拉逐页检查，看到「本页未自动检出」时也要手动复核；检查中断或太慢时，可点「停止并手动复核」或「暂停检查」，扫描未完成时也可选「保留已有结果，手动复核」。需要重新识别时点「整份 OCR」：它会重新生成自动遮罩、保留手动框选并清除该文件的复核标记。页面自动检测覆盖中国大陆手机号、18 位身份证号、邮箱、银行卡号和金额，姓名、地址、手写内容等可能漏检；分享前打开导出件逐页核对。步骤见[发附件前，检查隐私并打码](../README.md#privacy-check)。
+打开「智能打码脱敏」，逐页查看预览；用「手动框选」直接拖动框选漏掉的位置，点已有遮罩可以移除误判。用页码下拉逐页检查，看到「本页未自动检出」时也要手动复核；检查中断或太慢时，可点「停止并手动复核」或「暂停检查」，扫描未完成时也可选「保留已有结果，手动复核」。需要重新识别时点「整份 OCR」：它会重新生成自动遮罩、保留手动框选并清除该文件的复核标记。页面自动检测覆盖中国大陆手机号、18 位身份证号、邮箱、银行卡号（含 IBAN）和金额，姓名、地址、手写内容等可能漏检；分享前打开导出件逐页核对。步骤见[发附件前，检查隐私并打码](../README.md#privacy-check)。
+
+### 国际银行账号（IBAN）在哪个分类里？
+
+勾选「银行卡号」可遮住识别到的 IBAN。核对国家代码和末尾字符是否都在遮罩内。匹配规则只识别大写格式，不验证校验位。未注明 `IBAN` 的部分 `NO86` 账号可能被当作手机号。切换「银行卡号」或「手机号码」后，请重新检查预览和导出件。
 
 ### 合同对比时 OCR 漏字，怎样检查？
 
@@ -73,7 +77,11 @@ Open **Extract Text (OCR)**, add a file or select **Try sample**, and compare th
 
 ### How do I add a redaction that OCR missed?
 
-Open **Smart Redaction** and review every page in the preview. With **Draw mask** selected, drag over anything missed; click an existing mask to remove a false positive. Use the page selector to check pages that show **No automatic matches on this page**. If scanning is slow or incomplete, choose **Stop and review manually**, **Pause**, or **Keep partial results and review manually**. To scan again, choose **OCR all pages**: it regenerates automatic masks, keeps your manual masks and clears the file’s review mark. Automatic checks cover mainland Chinese mobile numbers, 18-character IDs, email addresses, payment card numbers and amounts; names, addresses and handwriting can be missed. Open the exported copy and check every page before sharing. See [Checking attachments before sharing](../README.md#checking-attachments-before-sharing).
+Open **Smart Redaction** and review every page in the preview. With **Draw mask** selected, drag over anything missed; click an existing mask to remove a false positive. Use the page selector to check pages that show **No automatic matches on this page**. If scanning is slow or incomplete, choose **Stop and review manually**, **Pause**, or **Keep partial results and review manually**. To scan again, choose **OCR all pages**: it regenerates automatic masks, keeps your manual masks and clears the file’s review mark. Automatic checks cover mainland Chinese mobile numbers, 18-character IDs, email addresses, payment card numbers, IBANs and amounts; names, addresses and handwriting can be missed. Open the exported copy and check every page before sharing. See [Checking attachments before sharing](../README.md#checking-attachments-before-sharing).
+
+### Which category covers international bank account numbers (IBANs)?
+
+Keep **Bank card number** selected to mask detected IBANs. Check that the mask covers both the country code and the last characters. LocalDoc matches uppercase formats without verifying check digits. An unlabeled Norwegian IBAN starting with `NO86` can look like a Chinese phone number. After changing **Bank card number** or **Mobile number (CN)**, review the preview and exported file again.
 
 ### How do I review OCR misses in a contract comparison?
 

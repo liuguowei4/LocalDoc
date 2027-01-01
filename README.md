@@ -5,16 +5,16 @@
   <p><strong>🟢 100% Local & Offline · Zero Cloud Upload</strong><br/>100% 本地离线处理 · 文件不离开你的设备</p>
   <p>解压后双击一个 HTML 文件，离线处理 PDF 和图片。逐字对比合同、批量打码、翻转扫描件、提取文字，合并拆分、压缩、互转和加水印。</p>
   <p>Open-Source Privacy-First Local PDF &amp; Document Toolkit — Free Alternative to Smallpdf &amp; Adobe Acrobat</p>
-  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.0">稳定版 · Stable v1.7.0</a></strong> · Local &amp; offline · English / 简体中文 · MIT</p>
+  <p><strong><a href="https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.1">稳定版 · Stable v1.7.1</a></strong> · Local &amp; offline · English / 简体中文 · MIT</p>
   <h3><a href="https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip">⬇ 下载便携版 · Download LocalDoc</a></h3>
   <p>解压后双击 <code>LocalDoc.html</code>，无需安装。<br/>Extract the ZIP and open <code>LocalDoc.html</code>. No setup required.</p>
   <p><a href="https://github.com/liuguowei4/LocalDoc/releases/latest">版本说明 / Release notes</a> · <a href="./docs/CHANGELOG.md">更新日志 / Changelog</a> · <a href="#quick-start">快速启动</a> · <a href="#features">功能演示</a> · <a href="#compare">工具对比</a> · <a href="#english">English</a> · <a href="./LICENSE">MIT License</a></p>
   <p><a href="https://github.com/liuguowei4/LocalDoc/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22">🌱 新手任务 / Good first issues</a> · <a href="./CONTRIBUTING.md">贡献指南 / Contribute</a> · <a href="#community">贡献者 / Contributors</a></p>
 </div>
 
-**v1.7.0 · 扫描件左右颠倒？** 点一下「水平翻转」就能纠正。压缩 PDF 时，如发现仅在打印时显示的印章或批注，下载前会列出风险页。新版还支持欧元金额脱敏和[可选的日语 OCR](./docs/FAQ.md#zh)。[感谢三位贡献者](#community)
+**v1.7.1 · 发票上的国际银行账号也能一键打码了。** 打开「智能打码脱敏」，勾选「银行卡号」，就能从国家代码到最后一位遮住识别到的 IBAN。只想隐藏联系电话？保留「手机号码」，取消「银行卡号」，导出前逐页核对。[使用说明](#privacy-check) · [特别感谢 Claniel](#community)
 
-**v1.7.0 · Fix mirrored scans in one click.** Check for print-only stamps before downloading compressed PDFs, redact European amounts and load a local Japanese OCR model. [English guide](#english) · [Portable FAQ](./docs/FAQ.md#english) · [Special thanks](#community)
+**v1.7.1 · Redact IBANs on invoices.** Smart Redaction covers each detected IBAN from the country code to the last digit. To share payment details while hiding phone numbers, adjust the category filters and review each page. [English guide](#english) · [Special thanks to Claniel](#community)
 
 ![三张示例图批量转换为 WebP，长边设为 1280 px，可滑动对比画质](./docs/demo-compression.png)
 
@@ -109,7 +109,7 @@ npm start
 
 运行 `npm run release`，可在 `releases/` 生成独立便携包、校验文件、源码包及供自托管的 `-web.zip`。只有自托管 Web 包需要用 Node.js 运行 `node scripts/serve.mjs`。随包提供的 `dist/index.html` 需要通过服务访问。
 
-用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查版本号、页面翻转、仅打印印章提示、欧元遮罩、日语模型版本提示、中英文合同对比报告、画面差异、水印和脱敏的单页 PDF 与多页 PNG 压缩包、混合批量脱敏、匿名报告、图片长边、PDF 超限提示、筛选重置、CSV 导出及语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签并通过检查后发布便携 ZIP 和校验文件。
+用 `npm run test:portable` 单独验证便携包。测试仅提取其中的 `LocalDoc.html`，在全新且已断网的浏览器环境内检查版本号、页面翻转、仅打印印章提示、欧元和 IBAN 遮罩、按类别筛选手机号、日语模型版本提示、中英文合同对比报告、画面差异、水印和脱敏的单页 PDF 与多页 PNG 压缩包、混合批量脱敏、匿名报告、图片长边、PDF 超限提示、筛选重置、CSV 导出及语言切换。[发布流程](./.github/workflows/release.yml) 只会在推送与 package.json 版本一致的稳定版标签并通过检查后发布便携 ZIP 和校验文件。
 
 <a id="features"></a>
 ## 七个本地工具
@@ -128,7 +128,7 @@ npm start
 | 图片与 PDF 压缩 | [图片压缩](http://127.0.0.1:3000/#images) 支持批量压缩、JPG / PNG / WebP 格式互转和滑动对比。手动调画质时，JPG、WebP 可选长边上限（1280、1920 或 2560 px）。[PDF 压缩](http://127.0.0.1:3000/#compress) 可为每份输出设置体积上限 | 单份 PDF 直接下载，多份输出打包为 ZIP。每张图片或每份 PDF 单独核验大小 |
 | [OCR 文字提取](http://127.0.0.1:3000/#ocr) | 内置中英文，可为当前文件导入横排日语模型。支持逐页校对和整份 OCR。多页同时显示本页和已处理页的字符数，编辑后自动更新 | 复制文字或导出 UTF-8 TXT，不保留排版 |
 | [图片与 PDF 水印](http://127.0.0.1:3000/#watermark) | 选入职、租房、办理业务等用途或自定义文字，选填有效日期，调颜色、字号、角度、间距和不透明度 | 带水印的扁平化 PDF 或 PNG，可选全部页面或当前页 |
-| [智能打码脱敏](http://127.0.0.1:3000/#redact) | 混合添加 PDF 和图片，检查元数据，自动检测中国大陆手机号、18 位身份证号、邮箱、银行卡号和金额。可手动补框，切换纯黑、马赛克或高斯模糊 | 单份可选页导出，多份可打包 ZIP。默认用编号命名，另可下载 TXT 检查报告 |
+| [智能打码脱敏](http://127.0.0.1:3000/#redact) | 混合添加 PDF 和图片，检查元数据，自动检测中国大陆手机号、18 位身份证号、邮箱、银行卡号（含 IBAN）和金额。可手动补框，切换纯黑、马赛克或高斯模糊 | 单份可选页导出，多份可打包 ZIP。默认用编号命名，另可下载 TXT 检查报告 |
 
 在[历史记录](http://127.0.0.1:3000/#history)中可按文件名搜索、按工具筛选，查看导出时间、体积变化和累计统计。点 **重置筛选** 可恢复原列表，记录、顺序和统计都保留。需要删除时，可单条删除或清空历史。
 
@@ -138,6 +138,10 @@ npm start
 ### 发附件前，检查隐私并打码
 
 [智能打码脱敏](http://127.0.0.1:3000/#redact) 可混合添加 PDF、JPG、PNG 和 WebP。旧书签 `#privacy` 也会打开同一个工作台。点「试用示例」查看一份合同，或点「批量示例」体验三份文件的复核流程。
+
+**核对国际银行账号（IBAN）**　勾选「银行卡号」后，`DE89 3704 0044 0532 0130 00` 这类账号会被一个遮罩完整覆盖。支持连写、空格分组和连字符分组。需要保留收款账号时，可取消「银行卡号」并继续勾选「手机号码」。
+
+识别按大写字母和数字的格式匹配，不验证校验位。含小写字母的账号可能漏检。没有 `IBAN` 标注时，部分以 `NO86` 开头的挪威账号可能被归为手机号。筛选后请逐页检查导出件，尤其是国家代码和末几位，必要时手动补框。
 
 **核对金额**　`1.234,56 €`、`€ 1.234,56`、`1 234,56 EUR` 与 `₹12,34,567.00` 均可整笔识别。请核对遮罩是否盖到最后一位。OCR 可能漏读数字或插入空格，`10,12` 这样的列表也可能被当作金额。分享前请逐页补框或移除误选。
 
@@ -267,7 +271,14 @@ Windows 默认使用已安装的 Chrome。其他平台请先运行 `npx playwrig
 <a id="community"></a>
 ## 贡献者 · Contributors
 
-**v1.7.0 · 特别感谢 / Special thanks**
+**v1.7.1 · 特别感谢 / Special thanks**
+
+感谢 **[@Claniel](https://github.com/Claniel)** 在 [#24](https://github.com/liuguowei4/LocalDoc/pull/24) 中加入 IBAN 脱敏，用公开发票验证识别效果，并在两轮审查后补齐卡号、身份证号和手机号码分类的回归测试。
+
+Thank you, **@Claniel**, for adding IBAN redaction, testing with public invoices and working through two rounds of review. Your tests now cover card and ID suffixes as well as phone numbers after labels like `PHONE NO`.
+
+<details>
+<summary>v1.7.0 · 特别感谢 / Special thanks</summary>
 
 感谢三位贡献者带来的四份改进。Thank you to the three contributors behind these four pull requests!
 
@@ -276,6 +287,8 @@ Windows 默认使用已安装的 Chrome。其他平台请先运行 `npx playwrig
 | [@nabeelbaghoor](https://github.com/nabeelbaghoor) | [#20](https://github.com/liuguowei4/LocalDoc/pull/20) 逐页水平翻转、空白页修复和批注确认 · Per-page flipping, blank-page fixes and annotation review |
 | [@TheCryGirl](https://github.com/TheCryGirl) | [#21](https://github.com/liuguowei4/LocalDoc/pull/21) 本地日语模型导入 · Optional Japanese OCR · [#23](https://github.com/liuguowei4/LocalDoc/pull/23) [日语界面译稿 · Japanese glossary](./docs/i18n/ja.md) |
 | [@Claniel](https://github.com/Claniel) | [#22](https://github.com/liuguowei4/LocalDoc/pull/22) 欧洲格式金额识别，修复重叠规则漏遮数字 · Euro redaction and full coverage of overlapping amounts |
+
+</details>
 
 <details>
 <summary>v1.6.3 · 特别感谢 / Special thanks</summary>
@@ -344,6 +357,7 @@ Thank you to the four contributors behind these five pull requests and to everyo
 - [x] 智能打码脱敏按文件数量自动调整布局，支持隐私检查、元数据清理、批量导出与匿名报告。
 - [x] 图片长边上限、PDF 超限字节提示、历史记录筛选重置与不含文件名的 CSV 导出。
 - [x] PDF 水平翻转、压缩时的仅打印内容提示、欧元金额脱敏和可选的日语 OCR。
+- [x] 国际银行账号（IBAN）完整打码和手机号分类筛选改进。
 - [ ] 校对[日语译稿](./docs/i18n/ja.md)，探索更多可选的本地 OCR 模型。
 - [ ] 扩展 HEIC、AVIF 等图片格式，优先验证离线处理与色彩保真。
 
@@ -370,7 +384,7 @@ LocalDoc 使用 [MIT License](./LICENSE)，允许使用、修改、再分发和�
 
 **Seven tools in one offline HTML file.** Check PDFs and photos for private details, remove metadata and redact files in batches. Compare multi-page contracts character by character, merge and split PDFs, convert between PDFs and images, compress to a size limit, extract text and add watermarks. The interface and built-in OCR support English and Simplified Chinese. Japanese OCR is available as an optional local model.
 
-**[New in v1.7.0](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.0)**　Flip individual PDF pages, review print-only stamps before a compressed download and redact amounts like `1.234,56 €`. [Meet the contributors](#community).
+**[New in v1.7.1](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.1)**　Redact full IBANs in PDFs and images. Phone numbers labeled `PHONE NO` or `MOBILE NO` stay masked when you turn off bank card masks. [Thanks, Claniel!](#community)
 
 ### [Download the portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/latest/download/LocalDoc-Portable.zip)
 
@@ -418,11 +432,15 @@ Opening `#convert` starts in **Images to PDF**. Existing bookmarks still work. U
 | Image & PDF Compressor | **Image compression** supports batch conversion between JPG, PNG and WebP, a comparison slider and ZIP downloads. When you set the quality yourself, JPG and WebP can also be limited to a long edge of 1280, 1920 or 2560 px. **PDF compression** sets a size limit per output PDF. It tries to retain text first, then rasterizes if needed. If any PDF still exceeds its limit, the export stops. |
 | Extract Text (OCR) | Use built-in English and Chinese OCR or import a Japanese model. Review each page, edit text and see the character count for this page and all processed pages. Copy or export UTF-8 TXT. PDFs use existing text when available. Choose OCR all pages for mixed content. |
 | Image & PDF Watermark | Repeat a purpose and optional date on a PDF or image. Adjust color, opacity, angle, size and spacing. The date is a visible label only. |
-| Smart Redaction | Detect mainland Chinese mobile numbers, 18-character IDs, email addresses, payment card numbers and monetary amounts. Review suggested boxes, draw missing ones and choose black, mosaic or Gaussian blur. |
+| Smart Redaction | Detect mainland Chinese mobile numbers, 18-character IDs, email addresses, payment card numbers, IBANs and monetary amounts. Review suggested boxes, draw missing ones and choose black, mosaic or Gaussian blur. |
 
 ### Checking attachments before sharing
 
 **Smart Redaction** accepts PDFs, JPGs, PNGs and WebPs together. Both `#redact` and the older `#privacy` bookmark open the same workspace. Choose **Try sample** for one agreement or **Batch sample** for three files.
+
+**Check international bank account numbers (IBANs).** Select **Bank card number** to cover an IBAN such as `DE89 3704 0044 0532 0130 00` with one mask. Compact, spaced and hyphenated formats are supported. To keep the account visible, clear **Bank card number** and leave **Mobile number (CN)** selected.
+
+LocalDoc matches uppercase IBAN formats without verifying check digits. It may miss lowercase letters. Without an `IBAN` label, some Norwegian accounts beginning with `NO86` can be classified as phone numbers. After filtering, review the country code and final characters on each exported page. Draw a mask over anything missed.
 
 **Check amounts.** Review masks for `1.234,56 €`, `€ 1.234,56`, `1 234,56 EUR` and `₹12,34,567.00` through the last digit. OCR can miss digits or insert spaces. A list like `10,12` may also match. Add or remove masks as needed before sharing.
 

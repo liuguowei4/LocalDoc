@@ -39,6 +39,8 @@ const portable = {
 批量执行「脱敏并清理」会跳过整份没有遮罩的文件。「仅清理元数据」不会打码，所有可见内容都会保留。
 两种方式都会重绘页面，PDF 副本无法保留可复制文字、链接、交互表单或数字签名。请保存好原件。
 核对金额时，检查 1.234,56 € 和 ₹12,34,567.00 等金额是否从货币符号到最后一位都已遮住。扫描件可能漏读，请逐页复核。
+国际银行账号（IBAN）归入「银行卡号」。含小写字母的账号可能漏检，未注明 IBAN 的部分 NO86 账号可能归入「手机号码」。
+切换类别后请逐页检查导出件，确认国家代码和末尾字符都已遮住，必要时手动补框。
 
 「OCR 文字提取」同时显示本页和已处理页面的字符数。编辑后合计自动更新，停止扫描后只统计已处理页。
 内置中英文识别。横排日语可选用本机的 jpn.traineddata 或其 gzip 副本，需另行准备指定版本。
@@ -82,6 +84,8 @@ content exposed. Both options flatten PDF copies, removing selectable text, link
 interactive forms and digital signatures. Keep the originals.
 Check the entire amount, including the last digit, for formats like 1.234,56 € and ₹12,34,567.00.
 OCR can miss characters. Draw any missing masks and check the exported copy.
+Bank card number covers detected IBANs. Lowercase IBANs may be missed. Some unlabeled NO86 accounts can fall under Mobile number (CN).
+After filtering, check the country code and last characters on every exported page. Draw extra masks if needed.
 
 Extract Text (OCR) shows the current page's character count and a running total.
 Edits update the total. If you stop a scan, the count includes only processed pages.

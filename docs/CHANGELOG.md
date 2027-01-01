@@ -2,6 +2,25 @@
 
 [已发布版本与下载 · Releases and downloads](https://github.com/liuguowei4/LocalDoc/releases)
 
+## [v1.7.1 · 国际银行账号脱敏 / IBAN redaction](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.1)
+
+[下载离线便携版 · Portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/download/v1.7.1/LocalDoc-Portable.zip) · [SHA-256](https://github.com/liuguowei4/LocalDoc/releases/download/v1.7.1/LocalDoc-Portable.zip.sha256) · [中文常见问题](https://github.com/liuguowei4/LocalDoc/blob/v1.7.1/docs/FAQ.md#zh) · [English FAQ](https://github.com/liuguowei4/LocalDoc/blob/v1.7.1/docs/FAQ.md#english)
+
+### 本次改进 · What changed
+
+- **国际银行账号 · IBANs**　「智能打码脱敏」将识别出的 IBAN 归入「银行卡号」，用一个遮罩覆盖国家代码和完整账号。支持连写、空格和连字符分组。<br/>
+  **Smart Redaction** groups detected IBANs under **Bank card number**. One mask covers the country code and the full account number in compact, spaced or hyphenated formats.
+- **按类别打码 · Category filters**　取消「银行卡号」后，`PHONE NO 86 …` 等标签后的中国大陆手机号仍由「手机号码」控制。标签与 IBAN 格式重叠时，保留卡号和身份证号的完整遮罩。<br/>
+  **Mobile number (CN)** still controls phone numbers after labels like `PHONE NO 86 …` when **Bank card number** is off. Card and national ID masks retain the final characters when labels resemble IBAN prefixes.
+- **复核提示 · Review before sharing**　IBAN 按大写格式匹配，不核验校验位。含小写字母的账号可能漏检，未标注 `IBAN` 的部分 `NO86` 账号可能归入「手机号码」。筛选后请逐页检查导出件，必要时手动补框。<br/>
+  LocalDoc matches uppercase IBAN formats without verifying check digits. It may miss lowercase IBANs or classify some unlabeled `NO86` accounts as phones. After filtering, check each exported page and add masks where needed.
+
+### 特别感谢 · Special thanks
+
+感谢 **[@Claniel](https://github.com/Claniel)** 在 [#24](https://github.com/liuguowei4/LocalDoc/pull/24) 中贡献 IBAN 脱敏，使用公开发票测试，并在两轮审查中完善卡号和身份证号的遮罩范围、手机号分类和回归测试。
+
+Thank you, **@Claniel**, for adding IBAN redaction, testing public invoices and following up on two rounds of review with fixes and regression tests for card and ID coverage and phone classification.
+
 ## [v1.7.0 · PDF 翻转、日语 OCR 与欧元脱敏 / PDF flipping, Japanese OCR & euro redaction](https://github.com/liuguowei4/LocalDoc/releases/tag/v1.7.0)
 
 [下载离线便携版 · Portable ZIP](https://github.com/liuguowei4/LocalDoc/releases/download/v1.7.0/LocalDoc-Portable.zip) · [SHA-256](https://github.com/liuguowei4/LocalDoc/releases/download/v1.7.0/LocalDoc-Portable.zip.sha256) · [中文常见问题](./FAQ.md#zh) · [English FAQ](./FAQ.md#english)
