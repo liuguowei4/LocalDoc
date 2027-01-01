@@ -109,7 +109,6 @@ try {
   console.log('Redacted PDF and European euro amount detection passed')
   // #24: "NO" can mean a phone label or a Norwegian bank account.
   const contacts = await PDFDocument.create()
-  const contactPage = contacts.addPage([440,300])
   const courier = await contacts.embedFont(StandardFonts.Courier)
   const fields = [
     ['PHONE NO ', '86 13800138000', 'phone'],
@@ -118,8 +117,12 @@ try {
     ['IBAN ', 'NO93 8601 1117 947', 'card'],
     ['Card NO1 ', '1234 5678 9012 3456', 'card'],
     ['DK01 ', '991234 20000101 111X', 'identity'],
+    ['', 'de89370400440532013000', 'card'],
+    ['', 'gB29 nWbK 6016 1331 9268 19', 'card'],
+    ['', 'no86 1503 1234 567', 'card'],
   ]
-  const baseline = i => 260-44*i
+  const contactPage = contacts.addPage([440,44*fields.length+36])
+  const baseline = i => contactPage.getHeight()-40-44*i
   fields.forEach(([label,value],i) => contactPage.drawText(label+value,{
     x:30,y:baseline(i),size:20,font:courier,color:rgb(0,0,1),
   }))
@@ -130,10 +133,11 @@ try {
   await expect(page.getByRole('button',{name:/Remove mask · National ID/})).toHaveCount(1)
   const cardMasks = page.getByRole('button',{name:/Remove mask · Bank card number/})
   const cards = page.getByRole('checkbox',{name:'Bank card number',exact:true})
+  const cardCount = fields.filter(([, , kind]) => kind === 'card').length
   await redactFormat.selectOption('png')
   for (const enabled of [true,false]) {
     await cards.setChecked(enabled)
-    await expect(cardMasks).toHaveCount(enabled ? 2 : 0)
+    await expect(cardMasks).toHaveCount(enabled ? cardCount : 0)
     const png = pngjs.PNG.sync.read(await download('Export redacted PNG'))
     const scale = png.width / contactPage.getWidth()
     fields.forEach(([label,value,kind],i) => {

@@ -53,20 +53,38 @@ const ibanFormats = Object.entries(ibanLayouts).map(([layout, countries]) => {
   const rest = `n2${layout}`.replace(/([nac])(\d+)/g, (_, type: keyof typeof ibanClass, count) => `(?:[ -]{0,3}${ibanClass[type]}){${count}}`)
   return `(?:${countries.replaceAll(' ', '|')})${rest}`
 })
-const iban = new RegExp(`(?<![A-Za-z0-9])(?:${ibanFormats.join('|')})(?![A-Za-z0-9])`, 'g')
+// Match case locally. Uppercasing the whole line could change its length and shift the masks.
+const iban = new RegExp(`(?<![A-Za-z0-9])(?:${ibanFormats.join('|')})(?![A-Za-z0-9])`, 'gi')
 
 const birthDate = /^\d{6}(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])/
+const phoneLabel = /(?:\b(?:phone|mobile|tel|telephone|cell|cellphone|contact|call|whatsapp)|(?:手机|电话)(?:号码?)?|联系方式|热线)[^\p{L}\d]*(?:no[^\p{L}\d]*)?$/iu
+const accountLabel = /(?:\b(?:account|acct|bank|a\/c)|账号|账户)[^\p{L}\d]*$/iu
+
+function preferIban(text: string, start: number, value: string, plain: Match[]) {
+  const before = text.slice(0, start)
+  if (/\bIBAN[^\p{L}\d]*$/iu.test(before)) return true
+
+  // NO + 86 + eleven digits can also mean "phone number" and a Chinese dialing code.
+  // Prefer a phone label, then an attached NO86 prefix or a 4-4-3 account grouping.
+  if (/^NO[ -]*86/i.test(value)) {
+    if (phoneLabel.test(before)) return false
+    if (accountLabel.test(before) || /^NO86/i.test(value) || /^NO[ -]+86[ -]+\d{4}[ -]+\d{4}[ -]+\d{3}$/i.test(value)) return true
+  }
+
+  // A separate lowercase word like "it" must not absorb prose after a long number.
+  if (/[a-z]/.test(value.slice(0, 2)) && /^.. +\d{3,} +[a-z]+ +[a-z]/i.test(value)) return false
+
+  const end = start + value.length
+  return !plain.some((m) => m.kind === 'phone' ? m.start >= start && m.end <= end : m.kind === 'identity'
+    && m.start < end && m.end > start && birthDate.test(text.slice(m.start, m.end).replace(/\D/g, '')))
+}
 
 export function detect(line: string): Match[] {
   const text = normalize(line)
   const plain = applyRules(text)
-  const ibans = [...text.matchAll(iban)].map((m) => ({ start: m.index, end: m.index + m[0].length })).filter(({ start, end }) => {
-    if (/IBAN[^\p{L}\d]*$/iu.test(text.slice(0, start))) return true
-    // In "PHONE NO 86 13800138000" or "SEE AT 110105 19491231 0023" a word looks like the country code. Each category
-    // can be turned off, so the phone number or the ID keeps its own. 18 digits without a birth date are no ID.
-    return !plain.some((m) => m.kind === 'phone' ? m.start >= start && m.end <= end : m.kind === 'identity'
-      && m.start < end && m.end > start && birthDate.test(text.slice(m.start, m.end).replace(/\D/g, '')))
-  })
+  const ibans = [...text.matchAll(iban)]
+    .filter((m) => preferIban(text, m.index, m[0], plain))
+    .map((m) => ({ start: m.index, end: m.index + m[0].length }))
   if (!ibans.length) return plain
   let matches = applyRules(text, ibans)
   // Every digit that is found without the IBAN rule stays covered. In "NO1 1234 5678 9012 3456" the label and
@@ -111,7 +129,10 @@ function applyRules(text: string, ibans: { start: number; end: number }[] = []):
       }
       const isBank = kind === 'identity' && !/x$/i.test(match[0])
         && /(?:银行卡|卡号|账号|账户|bank|card)[:\s]*$/i.test(text.slice(0, start))
-      matches.push({ kind: isBank ? 'card' : kind, start, end })
+      // OCR may insert more than one space. Only reclassify a full number with a phone label.
+      const isPhone = kind === 'card' && /^861[3-9]\d{9}$/.test(match[0].replace(/[ -]/g, ''))
+        && phoneLabel.test(text.slice(0, start))
+      matches.push({ kind: isBank ? 'card' : isPhone ? 'phone' : kind, start, end })
     }
   }
 

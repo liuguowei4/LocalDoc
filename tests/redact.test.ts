@@ -22,6 +22,23 @@ describe('redaction', () => {
     ['card', 'IBAN ', 'NL91-ABNA-0417-1643-00'],
     ['card', 'IBAN ', 'IT60O0542811101000000123456'],
     ['card', 'IBAN ', 'BE68\u00a05390\u00a00754\u00a07034'],
+    ['card', '', 'de89370400440532013000'],
+    ['card', 'Straße · ', 'gB29 nWbk 6016 1331 9268 19'],
+    ['card', '收款账户：', 'nl91-abna-0417-1643-00'],
+    ['card', 'iban: ', 'gb 29 nwbk 6016 1331 9268 19'],
+    ['card', '', 'ｎＯ８６　１５０３　１２３４　５６７'],
+    ['card', '', 'NO86 1503 1234 567'],
+    ['card', '', 'no8615031234567'],
+    ['card', '', 'No86-1503-1234-567'],
+    ['card', '', 'no 86 1503 1234 567'],
+    ['card', 'Bank account: ', 'no 86 13800138000'],
+    ['card', 'IBAN: ', 'No 86 13800138000'],
+    ['phone', 'Mobile No', '8613800138000'],
+    ['phone', 'TEL no', '86 138 0013 8000'],
+    ['phone', '联系手机：NO', '86-138-0013-8000'],
+    ['phone', 'Mobile no ', '86  138  0013  8000'],
+    ['phone', '手机号码：No', '86  13800138000'],
+    ['phone', 'no ', '86 13800138000'],
     ['money', '价格 ', '￥12,000.00'],
     ['money', 'OCR ', '12, 345. 67'],
     ['money', '', '金额： 37,128.55 元'],
@@ -66,6 +83,22 @@ describe('redaction', () => {
     expect(found('BE68 5390 0754 7034 13812345678')).toEqual([['card', 'BE68 5390 0754 7034'], ['phone', '13812345678']])
     expect(found('SHOULD BE 110105 19491231 0023')).toEqual([['identity', '110105 19491231 0023']])
     expect(found('DE 12345 MUSTERSTADT 030 1234567, DE0001346484600000000000000100038')).toEqual([])
+  })
+
+  it('recognizes unlabeled accounts without swallowing labels, email or amounts', () => {
+    const found = (line: string) => detect(line).map(({kind, start, end}) => [kind, line.slice(start, end)])
+    expect(found('no86 1503 1234 567 500,00 € · PHONE NO86 13800138000')).toEqual([
+      ['card', 'no86 1503 1234 567'], ['money', '500,00 €'], ['phone', '86 13800138000'],
+    ])
+    expect(found('de89370400440532013000@example.org')).toEqual([['email', 'de89370400440532013000@example.org']])
+    expect(found('send it 1234567890123 this is a label')).toEqual([['card', '1234567890123']])
+    expect(found('codeXde89370400440532013000')).toEqual([])
+  })
+
+  it('covers the country code across split OCR words without masking the previous label', () => {
+    const words = ['Pay', 'nO86', '1503', '1234', '567']
+    const runs = words.map((text, i) => ({ text, x: i * 45, y: 10, w: text.length * 10, h: 12 }))
+    expect(scanRuns(runs)).toEqual([{ kind: 'card', x: 43, y: 8, w: 169, h: 16 }])
   })
 
   it('keeps a card, an ID or a phone number whole and in its category after a word that looks like a country code', () => {

@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { createRequire } from 'node:module'
 import { readFile } from 'node:fs/promises'
 import { unzipSync } from 'fflate'
-import { PDFDocument, degrees } from 'pdf-lib'
+import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
 import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs'
 
 const { PNG } = createRequire(import.meta.url)('pngjs')
@@ -59,6 +59,64 @@ test('五类合同信息支持逐项复核、手动框选、撤销，导出 PDF 
   await page.getByRole('button', { name: '撤销上一次编辑' }).click()
   await expect(page.getByText('已标记 6 处')).toBeVisible()
   await checkFlattened(await download(page, 'PDF'), [[560, 750]])
+})
+
+test('小写、混合大小写和未标注的挪威 IBAN 完整打码，取消银行卡号后手机号仍受保护', async ({ page }) => {
+  const pdf = await PDFDocument.create()
+  const sheet = pdf.addPage([460, 260])
+  const font = await pdf.embedFont(StandardFonts.Courier)
+  const lines = [
+    ['', 'de89370400440532013000', 'card'],
+    ['', 'gB29 NwBk 6016 1331 9268 19', 'card'],
+    ['', 'NO86 1503 1234 567', 'card'],
+    ['PHONE NO ', '86 13800138000', 'phone'],
+    ['Mobile No ', '86-138-0013-8000', 'phone'],
+  ]
+  const baseline = (row: number) => 220 - row * 44
+  lines.forEach(([label, value], row) => sheet.drawText(label + value, {
+    x: 30, y: baseline(row), size: 20, font, color: rgb(0.5, 0.5, 0.5),
+  }))
+  await page.goto('/#redact')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'invoice.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await pdf.save()),
+  })
+  const cards = page.getByRole('checkbox', { name: '银行卡号' })
+  const format = page.getByRole('combobox', { name: '导出格式' })
+  await expect(page.getByRole('button', { name: /移除银行卡号遮罩/ })).toHaveCount(3)
+  await expect(page.getByRole('button', { name: /移除手机号码遮罩/ })).toHaveCount(2)
+
+  function verifyMasks(bytes: Buffer, includeCards: boolean) {
+    const { width, height, data } = PNG.sync.read(bytes)
+    const scale = width / sheet.getWidth()
+    lines.forEach(([label, value, kind], row) => {
+      // Gray text on white lets us distinguish an unmasked glyph from the black mask.
+      const y = height - Math.round((baseline(row) + 7) * scale)
+      const left = 30 + font.widthOfTextAtSize(label, 20)
+      const right = left + font.widthOfTextAtSize(value, 20)
+      const masked = includeCards || kind === 'phone'
+      const pixels: number[] = []
+      for (let x = Math.ceil((left + 1) * scale); x < (right - 1) * scale; x++) {
+        pixels.push(data[4 * (y * width + x)])
+      }
+      if (masked) expect(Math.max(...pixels), value).toBeLessThan(32)
+      else {
+        expect(Math.min(...pixels), value).toBeGreaterThan(90)
+        expect(Math.min(...pixels), value).toBeLessThan(190)
+      }
+    })
+  }
+  await format.selectOption('png')
+  verifyMasks(await download(page, 'PNG'), true)
+  await cards.uncheck()
+  await expect(page.getByRole('checkbox', { name: '手机号码' })).toBeChecked()
+  verifyMasks(await download(page, 'PNG'), false)
+  await format.selectOption('pdf')
+  const filtered = await download(page, 'PDF')
+  await checkFlattened(filtered, [[460, 260]])
+  await page.goto('/#toImages')
+  await page.locator('input[type=file]').setInputFiles({ name: 'filtered.pdf', mimeType: 'application/pdf', buffer: filtered })
+  const [rendered] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '下载当前页' }).click()])
+  verifyMasks(await readFile(await rendered.path()), false)
 })
 
 test('本地中英文 OCR 自动框选，三种 PNG 样式实际覆盖源像素', async ({ page, context, baseURL }) => {
