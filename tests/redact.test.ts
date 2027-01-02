@@ -64,6 +64,15 @@ describe('redaction', () => {
     ['money', '', '₹12,34, 567.00'],
     ['money', 'Total ', '12,34, 567.00'],
     ['money', '', '$1,00'],
+    ['money', 'Fee ', '$.50'],
+    ['money', 'Fee ', '$ .50'],
+    ['money', '', '£.99'],
+    ['money', '', 'USD .50'],
+    ['money', '', '.50 USD'],
+    ['money', 'Refund ', '-.50 USD'],
+    ['money', '', '€.50'],
+    ['money', 'Gebühr ', '.50 €'],
+    ['money', '', '金额：.50元'],
   ])('classifies %s and preserves source offsets for %s%s', (kind, label, token) => {
     expect(detect(label + token + '。')).toEqual([{kind, start: label.length, end: label.length + token.length}])
   })
@@ -74,6 +83,29 @@ describe('redaction', () => {
     expect(detect('100,00 € 19,00 %')).toEqual([{ kind: 'money', start: 0, end: 8 }])
     expect(detect('2024 EUR 500')).toEqual([{ kind: 'money', start: 0, end: 12 }])
     expect(detect('金额100，15天')).toEqual([{ kind: 'money', start: 0, end: 5 }])
+  })
+
+  it('needs a currency or an amount label next to an amount without a leading zero', () => {
+    const found = (line: string) => detect(line).map(({ start, end }) => line.slice(start, end))
+    expect(found('ratio .50, version 1.2.50')).toEqual([])
+    expect(found('Paid in USD. 50 people came')).toEqual([])
+    expect(found('Tea $.50 Milk $1.50 Bag .05 USD')).toEqual(['$.50', '$1.50', '.05 USD'])
+  })
+
+  it.each([
+    ['USD .50 USD 500', ['USD .50', 'USD 500']],
+    ['$.50 USD: 1,234', ['$.50', 'USD: 1,234']],
+    ['USD .50 USD .80', ['USD .50', 'USD .80']],
+    ['HKD .50 HKD .80 HKD 9', ['HKD .50', 'HKD .80', 'HKD 9']],
+    ['USD 5 USD 500', ['USD 5', 'USD 500']],
+    ['$.50 USD', ['$.50 USD']],
+    ['$5 USD 19%', ['$5 USD']],
+    ['$5 USD 19 %', ['$5 USD']],
+    ['$25 USD 7.5%', ['$25 USD']],
+    ['100 USD .50%', ['100 USD']],
+    ['USD 100, 200%', ['USD 100']],
+  ])('masks every amount in %s', (line, amounts) => {
+    expect(detect(line).map(({ start, end }) => line.slice(start, end))).toEqual(amounts)
   })
 
   it('masks an IBAN on its own and keeps its neighbours', () => {
