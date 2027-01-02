@@ -92,6 +92,17 @@ describe('redaction', () => {
     expect(found('Tea $.50 Milk $1.50 Bag .05 USD')).toEqual(['$.50', '$1.50', '.05 USD'])
   })
 
+  it.each([
+    ['USD .50 USD 500', ['USD .50', 'USD 500']],
+    ['$.50 USD: 1,234', ['$.50', 'USD: 1,234']],
+    ['USD .50 USD .80', ['USD .50', 'USD .80']],
+    ['HKD .50 HKD .80 HKD 9', ['HKD .50', 'HKD .80', 'HKD 9']],
+    ['USD 5 USD 500', ['USD 5', 'USD 500']],
+    ['$.50 USD', ['$.50 USD']],
+  ])('masks every amount in %s', (line, amounts) => {
+    expect(detect(line).map(({ start, end }) => line.slice(start, end))).toEqual(amounts)
+  })
+
   it('masks an IBAN on its own and keeps its neighbours', () => {
     const found = (line: string) => detect(line).map(({ kind, start, end }) => [kind, line.slice(start, end)])
     expect(found('IBAN DE89 3704 0044 0532 0130 00 500,00 € BIC COBADEFFXXX'))

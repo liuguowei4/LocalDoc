@@ -153,6 +153,8 @@ function applyRules(text: string, ibans: { start: number; end: number }[] = []):
   add('money', new RegExp(`${euroFirst}|${euroLast}`, 'gi'))
   add('money', new RegExp(euroFirst, 'gi'))
   add('money', /(?<![\d.,])(?:\d{1,3}(?:[. ]\d{3})+|\d+),\d{2}(?!\d|[.,]\d|\s*%)/g)
+  // First without the unit: in USD .50 USD 500 the second USD belongs to the next amount.
+  add('money', new RegExp(prefix + number, 'gi'))
   add('money', new RegExp(prefix + number + '(?:\\s*' + unit + ')?', 'gi'))
   add('money', new RegExp('(?<![\\d.])' + number + '\\s*' + unit, 'gi'))
   add('money', /[零壹贰叁肆伍陆柒捌玖拾佰仟万亿]+[圆元][零壹贰叁肆伍陆柒捌玖角分整正]*/g)
