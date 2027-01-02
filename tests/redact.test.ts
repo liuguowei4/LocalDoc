@@ -99,6 +99,11 @@ describe('redaction', () => {
     ['HKD .50 HKD .80 HKD 9', ['HKD .50', 'HKD .80', 'HKD 9']],
     ['USD 5 USD 500', ['USD 5', 'USD 500']],
     ['$.50 USD', ['$.50 USD']],
+    ['$5 USD 19%', ['$5 USD']],
+    ['$5 USD 19 %', ['$5 USD']],
+    ['$25 USD 7.5%', ['$25 USD']],
+    ['100 USD .50%', ['100 USD']],
+    ['USD 100, 200%', ['USD 100']],
   ])('masks every amount in %s', (line, amounts) => {
     expect(detect(line).map(({ start, end }) => line.slice(start, end))).toEqual(amounts)
   })

@@ -120,6 +120,12 @@ function applyRules(text: string, ibans: { start: number; end: number }[] = []):
     for (const match of text.matchAll(re)) {
       let start = match.index!
       let end = start + match[0].length
+      // In "$5 USD 19%" the 19 is a rate, not a second price. In "USD 100, 200%" only 100 is a price.
+      if (kind === 'money' && /\d$/.test(match[0]) && /^\s*%/.test(text.slice(end))) {
+        const price = /^.*\d(?=[,，]?\s+[\d.,，]+$)/.exec(match[0])
+        if (!price) continue
+        end = start + price[0].length
+      }
       const overlapping = matches.filter((m) => m.start < end && m.end > start)
       if (overlapping.length) {
         if (kind !== 'money' || overlapping.some((m) => m.kind !== 'money') || !hasMore(start, end)) continue
